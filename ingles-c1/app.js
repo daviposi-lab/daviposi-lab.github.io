@@ -311,7 +311,7 @@ function sheet(ok,c,info){const s=P.o.boss?U(P.u).suspect:null,line=s?pick(ok?s.
  ${info.given&&!ok?`<p class="proof"><s>${esc(info.given)}</s> <ins>${esc(info.right)}</ins></p>`:info.right?`<p class="proof">${esc(info.right)}</p>`:''}
  ${info.why?`<p class="why">${esc(info.why)}</p>`:''}${c.v?`${c.k==='vx'||c.k==='vm'&&!P.o.boss&&!P.o.bet&&!P.o.exam?'':pic(c.v)}<p class="why"><strong>${esc(c.v.t)}</strong> ${btns(c.v)}${c.k==='vx'||c.k==='vn'?'<br>'+esc(c.v.d):''}</p><p class="why"><em>${fullEx(c.v)}</em></p>`:''}
  ${c.kp?`<button class="${ok?'link':'btn ghost'}" data-why>Explain this</button>`:''}<button class="btn" data-next>Continue</button>${!ok&&info.typed?'<button class="link" data-also>My answer is also right</button>':''}</div>`;
- PL.append(d);if(c.v&&c.v.snd&&c.k!=='vn'&&S.sound&&!P.o.boss)setTimeout(()=>hear(c.v.snd),350);d.querySelector('[data-next]').onclick=next;const y=d.querySelector('[data-why]');if(y)y.onclick=()=>explain(c,info,'Back to the exercise');setTimeout(()=>{const b=d.querySelector('[data-next]');b&&b.focus({preventScroll:true})},60);
+ const w=PL.querySelector('.in');if(w)w.blur();PL.append(d);if(c.v&&c.v.snd&&c.k!=='vn'&&S.sound&&!P.o.boss)setTimeout(()=>hear(c.v.snd),350);d.querySelector('[data-next]').onclick=next;const y=d.querySelector('[data-why]');if(y)y.onclick=()=>explain(c,info,'Back to the exercise');setTimeout(()=>{const b=d.querySelector('[data-next]');b&&b.focus({preventScroll:true})},60);
  const l=d.querySelector('[data-also]');if(l)l.onclick=()=>{S.over++;P.over++;if(!c.again){P.bad--;P.ok++;P.miss.pop();const j=P.cards.length-1;if(P.cards[j].again&&P.cards[j].kp===c.kp&&!P.o.noretry)P.cards.pop();const k=S.kp[c.kp];if(k){k.x--;k.o++;k.b=Math.max(1,k.b);k.e=(c.had||0)+(P.o.test?3:2);c.res=true;k.w=1}}if(c.bet)P.chips+=2*c.bet;P.pts+=c.bet||10;P.combo=(c.combo||0)+1;next()}}
 /* the full explanation, on a page of its own on top of the round: nothing underneath changes, so going back is exact */
 const RULE={};D.units.forEach(u=>u.lessons.forEach(l=>l.rules.forEach(r=>RULE[r.k]=[r,l])));
@@ -420,13 +420,18 @@ function epilogue(){mini();const T=['Constance Vail looks at the stick in her ha
  'She hands you the page. It is twenty to twelve. If you run, the printers will still be there.'];
  frame(`<div class="scene"><p class="big" style="margin:0">Up in the tower</p>${T.map(p=>`<p>${md(p)}</p>`).join('')}<div class="box"><p style="margin:0"><strong>truth</strong> <em>noun</em>. What is left when you have checked every word.</p></div></div>`,'<button class="btn">Close the case</button>','');$('.pf .btn').onclick=quit}
 /* ---------- start ---------- */
-if(window.visualViewport){const vv=visualViewport,fit=()=>{PL.style.height=vv.height+'px';PL.style.top=vv.offsetTop+'px'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+/* with the keyboard up: the round fills exactly what is left, in a compact layout, and the box you write in is always in view */
+if(window.visualViewport){const vv=visualViewport;let full=0,wide=0;
+ const see=()=>{const i=PL.querySelector('.in'),b=PL.querySelector('.pb');if(!i||!b||!PL.classList.contains('kb')||i.tagName==='TEXTAREA')return;const f=i.closest('form')||i,over=f.getBoundingClientRect().bottom+8-b.getBoundingClientRect().bottom;if(over>0)b.scrollTop+=over},
+ fit=()=>{if(vv.scale>1.01)return;if(vv.width!==wide){wide=vv.width;full=0}full=Math.max(full,vv.height);PL.style.height=vv.height+'px';PL.style.top=vv.offsetTop+'px';PL.classList.toggle('kb',full-vv.height>120);see()};
+ vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);PL.addEventListener('focusin',()=>setTimeout(see,0));new MutationObserver(see).observe(PL,{childList:true,subtree:true});fit()}
+new MutationObserver(()=>document.body.classList.toggle('playing',!PL.hidden)).observe(PL,{attributes:true,attributeFilter:['hidden']});
 if(!S.view||S.view>5)S.view=1;credit();draw();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.mark)clockTime();save();sync()}else{if(P)P.mark=Date.now();else draw();sync()}});
 window.addEventListener('online',()=>sync());sync();
 /* updates by itself: looks for a new version on opening, on coming back, on reconnecting and every half hour; never cuts a round short */
 let REG=null,fresher=0,looked=0;
-const VER='ce47a2',swap=()=>{if(!fresher||P)return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
+const VER='34f0ed',swap=()=>{if(!fresher||P)return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
 function look(force){if(!REG||!force&&Date.now()-looked<60000)return Promise.resolve();looked=Date.now();return REG.update().catch(()=>{})}
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{REG=r;looked=Date.now();return r.update()}).catch(()=>{});

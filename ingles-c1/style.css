@@ -179,3 +179,17 @@ figure text{font:500 14.5px var(--sans);fill:var(--ink)}figure text.b{font-weigh
 .sheet .btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--ink)}
 .entry .link{display:block;clear:both}
 .nb{white-space:nowrap}
+
+/* the page behind a round stays out of sight, also through the glass of the iPhone keyboard */
+.playing #view,.playing #tabs{visibility:hidden}
+#player.kb .ph{padding:calc(var(--sat) + 2px) 16px 0}
+#player.kb .pb{padding:4px 18px 10px}
+#player.kb .pf{padding:8px 18px 10px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+#player.kb .pf .btn{padding:12px 10px;margin:0;font-size:17px}
+#player.kb .ask{margin-bottom:6px}
+#player.kb .in{margin-top:10px;padding:11px 14px}
+#player.kb textarea.in{min-height:120px}
+#player.kb .hint{margin-top:6px}#player.kb .hint:empty{display:none}
+#player.kb .pic{margin-bottom:8px}#player.kb .pic svg{width:42px;height:42px}
+#player.kb .sheet{padding-bottom:14px;max-height:78%;flex:none;overflow-y:auto}#player.kb .sheet [data-next]{position:sticky;bottom:0}
+#player.kb .pb{min-height:0}
