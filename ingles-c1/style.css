@@ -163,3 +163,6 @@ figure text{font:500 14.5px var(--sans);fill:var(--ink)}figure text.b{font-weigh
 .rule .fw p,.entry .fw p{font:400 16px/1.4 var(--sans);margin:12px 0 6px}.rule .fw p:first-child,.entry .fw p:first-child{margin-top:0}
 .bl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.bl span{border:1.5px solid var(--line);border-radius:5px;padding:6px 9px;font:600 16.5px/1.2 var(--serif)}.bl .c{background:var(--cloth);border-color:var(--cloth);color:var(--on)}.bl .k{background:var(--tint)}
 .rule .ladder p,.entry .ladder p{margin:0;padding:8px 0 8px calc(var(--i)*13px + 10px);border-left:4px solid color-mix(in srgb,var(--cloth) calc(100% - var(--i)*19%),var(--line))}.ladder b{display:block;font-family:var(--serif);font-size:17.5px}
+.pic{display:flex;gap:10px;margin:0 0 14px}.pic svg{width:58px;height:58px;flex:none}.pic.big svg{width:80px;height:80px}.sheet .pic{margin:10px 0 0}.sheet .pic svg{width:48px;height:48px}
+.pic.side{float:left;gap:4px;margin:2px 12px 4px 0}.pic.side svg{width:34px;height:34px}.entry::after{content:"";display:block;clear:both}
+.pairs .pic{margin:0;justify-content:center}.pairs .pic svg{width:42px;height:42px}.hear{margin:18px 0 0;padding:26px}

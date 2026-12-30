@@ -5,11 +5,11 @@ const U=n=>D.units[n-1],LES={},KP={},V={},IT={};
 D.units.forEach(u=>u.lessons.forEach(l=>{LES[l.id]=l;l.u=u.n}));
 D.kps.forEach(k=>KP[k.id]=k);D.vocab.forEach(v=>V[v.id]=v);D.items.forEach(i=>IT[i.id]=i);
 /* ---------- state ---------- */
-const fresh=()=>({v:1,start:day(),unit:1,day:1,view:1,done:{},kp:{},seen:{},pts:0,mins:{},letters:[],clues:[],pre:{},boss:{},write:{},fin:null,solved:0,last:'',sound:1,over:0});
+const fresh=()=>({v:1,start:day(),unit:1,day:1,view:1,done:{},kp:{},seen:{},pts:0,mins:{},letters:[],clues:[],pre:{},boss:{},write:{},fin:null,solved:0,last:'',sound:1,over:0,era:0});
 let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(fresh(),s)}catch(e){}return fresh()}
 let warned=0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=1;toast('This preview can’t save your progress. Install the app from its link.')}}}
+function save(){dirty=1;later();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=1;toast('This preview can’t save your progress. Install the app from its link.')}}}
 function day(d){const x=d?new Date(d):new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function addDays(n){const x=new Date();x.setDate(x.getDate()+n);return day(x)}
 /* ---------- spaced repetition: 0 new, 5 mastered ---------- */
@@ -27,6 +27,33 @@ const CAP=48,late=()=>{const t=Date.now(),z=i=>{const k=S.kp[i];return(t-new Dat
 const today=()=>Math.round((S.mins[day()]||0)/60);
 const RANKS=[[0,'Reader'],[2500,'Proofreader'],[8000,'Sub-editor'],[18000,'Lexicographer'],[31000,'Senior editor'],[46000,'Editor-in-chief']];
 const rank=()=>RANKS.filter(r=>S.pts>=r[0]).pop()[1];
+/* ---------- progress in the owner's private repository ---------- */
+const CLOUD={repo:'daviposi-lab/progreso-ingles',file:'last-word.json'},KK='lastword.key';
+let key='',dirty=0,busy=0,cst='off',cwhen='',timer=0;try{key=localStorage.getItem(KK)||''}catch(e){}
+const b64=t=>{const b=new TextEncoder().encode(t);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+/* joins two copies without losing anything: the later answer wins, the furthest day wins */
+function join(a,b){if((a.era||0)!==(b.era||0))return(a.era||0)>(b.era||0)?a:b;const o=Object.assign({},b,a),uni=(x,y)=>[...new Set([...(x||[]),...(y||[])])],top=(x,y)=>{const m=Object.assign({},x);for(const k in y)m[k]=Math.max(m[k]||0,y[k]);return m};
+ o.kp=Object.assign({},b.kp);for(const k in a.kp){const x=a.kp[k],y=o.kp[k];if(!y||x.l>y.l||(x.l===y.l&&x.o+x.x>=y.o+y.x))o.kp[k]=x}
+ o.seen=top(b.seen,a.seen);o.mins=top(b.mins,a.mins);o.boss=top(b.boss,a.boss);o.done=Object.assign({},b.done,a.done);o.pre=Object.assign({},a.pre,b.pre);
+ o.letters=uni(b.letters,a.letters);o.clues=uni(b.clues,a.clues);o.pts=Math.max(a.pts,b.pts);o.over=Math.max(a.over||0,b.over||0);o.solved=Math.max(a.solved||0,b.solved||0);if(a.epi||b.epi)o.epi=1;
+ o.write=Object.assign({},b.write);for(const k in a.write)if(!o.write[k]||a.write[k].d>=o.write[k].d)o.write[k]=a.write[k];
+ const f=a.unit*10+a.day>=b.unit*10+b.day?a:b;o.unit=f.unit;o.day=f.day;o.last=a.last>b.last?a.last:b.last;o.start=a.start<b.start?a.start:b.start;o.fin=!a.fin?b.fin:!b.fin?a.fin:a.fin.d>=b.fin.d?a.fin:b.fin;return o}
+const sorted=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,i)=>(o[i]=v[i],o),{}):v);
+const gh=(m,body,path)=>fetch('https://api.github.com/repos/'+CLOUD.repo+(path===undefined?'/contents/'+CLOUD.file:path),{method:m,cache:'no-store',keepalive:!!body&&body.length<60000,headers:Object.assign({Authorization:'Bearer '+key,Accept:'application/vnd.github+json'},body?{'Content-Type':'application/json'}:{}),body});
+function later(){if(key&&!timer)timer=setTimeout(()=>{timer=0;sync()},25000)}
+async function sync(again){if(!key||busy&&!again)return cst;busy=1;const first=cst;
+ try{let r=await gh('GET'),sha,rem=null;
+  if(r.status===401){cst='key'}else if(r.status===403||r.status===429){cst='limit'}
+  else{if(r.status===404){const q=await gh('GET',undefined,'');if(!q.ok){cst=q.status===401?'key':'repo';throw 0}}
+   else if(r.ok){const j=await r.json();sha=j.sha;rem=JSON.parse(unb64(j.content))}else throw 1;
+   dirty=0;if(rem&&rem.v===1){const m=join(S,Object.assign(fresh(),rem));if(sorted(m)!==sorted(S)){S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!P)draw()}}
+   if(!rem||sorted(rem)!==sorted(S)){const body={message:'Progress '+day(),content:b64(JSON.stringify(S))};if(sha)body.sha=sha;r=await gh('PUT',JSON.stringify(body));
+    if((r.status===409||r.status===422)&&!again)return await sync(1);if(r.status===403||r.status===404){cst='write';throw 0}if(!r.ok)throw 1}
+   cst='ok';cwhen=new Date().toTimeString().slice(0,5)}
+ }catch(e){if(e!==0){cst='wait';dirty=1}}finally{busy=0}
+ if(!P&&(tab==='progress'||first!==cst))draw();return cst}
+const CMSG={off:'Your progress lives only on this phone. Save it online and it will be safe if you lose or change it.',ok:'',wait:'Waiting for a connection. Everything is saved on this phone and will go online by itself.',key:'GitHub no longer accepts this key. Create a new one and paste it here.',repo:'The key can’t open the repository “progreso-ingles”. Check that it exists and that the key has access to it.',write:'The key can read but not write. Create it again with “Contents: Read and write”.',limit:'GitHub has asked us to slow down. We’ll try again later.'};
 /* ---------- helpers ---------- */
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
@@ -43,28 +70,36 @@ function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;let p=[...Array(b.le
 function check(given,answers,soft){const g=forms(given).map(x=>soft?loose(x):x),a=answers.flatMap(x=>forms(x).map(y=>soft?loose(y):y));
   if(g.some(x=>a.includes(x)))return 2;
   if(g[0].length>4&&a.some(y=>y.length>4&&lev(g[0],y)===1))return 1;return 0}
-const surf=v=>{const m=[...v.e.matchAll(/\{(.+?)\}/g)].map(x=>x[1]);return[m.join(' '),m.length>1?v.e.slice(v.e.indexOf('{')).replace(/\}[^{}]*$/,'').replace(/[{}]/g,''):m[0]]};
+const fits=v=>v.e.match(/\{(.+?)\}/)[1];
 const term=v=>v.t.replace(/ \(.*\)$/,'');
-const vAns=v=>[term(v),...v.alt,...surf(v)];
-const gapEx=v=>esc(v.e).replace(/\{.+?\}/g,'<span class="gap">&nbsp;</span>');
+const vAns=v=>[fits(v),term(v),...v.alt];
+const gapEx=v=>esc(v.e).replace(/\b(a|A)n? \{.+?\}/,'$1(n) <span class="gap">&nbsp;</span>').replace(/\{.+?\}/,'<span class="gap">&nbsp;</span>');
 const fullEx=v=>esc(v.e).replace(/\{(.+?)\}/g,'<strong>$1</strong>');
 const init=t=>t.split(' ').map(w=>w[0]+'_'.repeat(Math.max(1,Math.min(11,w.replace(/[^\p{L}]/gu,'').length-1)))).join('  ');
 const NEAR=[['sack','lay off','make redundant'],['broke','penniless','hard up'],['affluent','well-off','loaded'],['challenging','demanding'],['monotonous','repetitive','tedious'],['rewarding','fulfilling'],['keep sth at bay','ward off'],['hold-up','delay'],['at times','from time to time'],['retreat','retreat (of water)'],['gripping','intriguing'],['haunting','moving'],['get over','get by'],['bubble','concoct'],['capture','defeat'],['chat','chat up'],['creak','rattle'],['yell','scream'],['kick off','break out'],['frustration','disappointment'],['get through to','get the message'],['on time','in time'],['save time','in no time'],['time on your hands','time to spare'],['be short of time','run out of time'],['put off','play for time'],['legendary','mythical'],['down to earth','steady'],['put together','concoct'],['out loud','blare']];
 const near=(a,b)=>NEAR.some(g=>g.includes(a)&&g.includes(b));
-function distract(v,n){const pool=x=>shuf(D.vocab.filter(w=>x(w)&&w.id!==v.id&&w.t!==v.t&&!near(w.t,v.t)));
-  const same=pool(w=>w.set===v.set),les=pool(w=>w.l===v.l&&w.set!==v.set);return[...same,...les].slice(0,n)}
+const ODD={'wouldn’t hurt a fly':['won’t get a move on','can’t get the message','doesn’t lift a finger'],'can’t afford':['can’t inherit','won’t donate','don’t owe']};
+function distract(v,n){if(ODD[v.t])return ODD[v.t];const out=[],ok=w=>w.id!==v.id&&w.t!==v.t&&!near(w.t,v.t)&&!out.some(x=>x.t===w.t)&&fits(w).toLowerCase()!==fits(v).toLowerCase();
+  for(const f of[w=>w.p===v.p&&w.set===v.set,w=>w.p===v.p&&w.l===v.l,w=>w.p===v.p&&w.u===v.u,w=>w.p===v.p,w=>w.l===v.l])for(const w of shuf(D.vocab.filter(f)))if(out.length<n&&ok(w))out.push(w);
+  return out.map(fits)}
 /* ---------- sound and speech ---------- */
 let AC;function tone(f,t,d,type,g){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=type||'sine';o.frequency.value=f;v.gain.setValueAtTime(g||.07,AC.currentTime+t);v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+t+d);o.connect(v).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d)}catch(e){}}
 const snd={ok(c){if(S.sound){tone(560+Math.min(c,8)*45,0,.12);tone(840+Math.min(c,8)*45,.08,.16)}},bad(){if(S.sound)tone(150,0,.22,'triangle',.12)},win(){if(S.sound)[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.28))},tick(){if(S.sound)tone(900,0,.03,'square',.02)}};
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\bsb’s\b/g,'somebody’s').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something'));u.lang='en-GB';const v=speechSynthesis.getVoices().find(v=>/en[-_]GB/.test(v.lang));if(v)u.voice=v;u.rate=.92;speechSynthesis.speak(u)}catch(e){toast('This device has no English voice.')}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();say(b.dataset.say)}});
+const pic=(v,c)=>v.pic&&window.PICS?`<div class="pic ${c||''}" aria-hidden="true">${v.pic.map(n=>`<svg viewBox="0 0 32 32">${PICS[n]}</svg>`).join('')}</div>`:'';
+const SB={},WS=D.vocab.filter(v=>v.snd);let AU;
+function hear(k){try{AU=AU||new Audio();AU.src=SB[k]||'sounds/'+k+'.mp3';const p=AU.play();if(p)p.catch(()=>{})}catch(e){}}
+setTimeout(()=>WS.forEach(v=>fetch('sounds/'+v.snd+'.mp3').then(r=>r.blob()).then(b=>{SB[v.snd]=URL.createObjectURL(b)}).catch(()=>{})),1200);
+const btns=v=>`<button class="say" data-say="${esc(term(v))}">Say it</button>${v.snd?`<button class="say" data-hear="${v.snd}">Hear the sound</button>`:''}`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say],[data-hear]');if(b){e.stopPropagation();b.dataset.hear?hear(b.dataset.hear):say(b.dataset.say)}});
+const ALIKE=[['bang','crash','slam','slap','rattle'],['sob','groan','sigh','sniff','scream'],['buzz','hum','snore','roar'],['tap','tick','click','drip','slap'],['creak','screech','scream'],['drip','bubble','splash','slurp'],['scream','yell','roar'],['whisper','mumble','stammer','yell'],['whistle','hum'],['hoot','screech','blare'],['crunch','rattle','slurp']];
 /* ---------- cards ---------- */
 const gi=(f)=>D.items.filter(i=>!i.boss&&f(i));
 const fewest=(a,n)=>shuf(a).sort((x,y)=>(S.seen[x.id]||0)-(S.seen[y.id]||0)).slice(0,n);
 const it=i=>({k:i.t,i,kp:i.k});
 const inn=arg=>x=>/[AB]$/.test(arg)?x.l===arg:x.u===+arg;
 const vc=(v,k)=>({k,v,kp:v.id});
-function vcard(v,hard){const b=box(v.id);if(b<=0)return vc(v,'vm');if(hard)return vc(v,Math.random()<.35?'vx':'vt');return vc(v,b===1?(Math.random()<.5?'vm':'vc'):b===2?'vc':Math.random()<.4?'vx':'vt')}
+function vcard(v,hard){const b=box(v.id);if(b<=0)return vc(v,'vm');if(hard)return vc(v,Math.random()<.35?'vx':'vt');if(v.snd&&Math.random()<.4)return vc(v,'vn');return vc(v,b===1?(Math.random()<.5?'vm':'vc'):b===2?'vc':Math.random()<.4?'vx':'vt')}
 function gcard(kid){const c=fewest(gi(i=>i.k===kid),1)[0];return it(c)}
 function spread(a){const out=[],p=shuf(a);while(p.length){let j=p.findIndex(c=>!out.length||c.k!==out[out.length-1].k);if(j<0)j=0;out.push(p.splice(j,1)[0])}return out}
 function facts(arg){const f=inn(arg),fill=(s,x)=>glue(s.replace('___',x));const a=gi(i=>f(i)&&i.t==='b').map(i=>({i,s:i.s,r:i.r,y:i.y}));
@@ -85,8 +120,9 @@ const R={
  red:{t:'Red pencil',d:'Tap the mistake, then correct it.',m:5,make:a=>fewest(gi(i=>inn(a)(i)&&i.t==='e'),/[AB]/.test(a)?5:9).map(it)},
  trans:{t:'Say it another way',d:'Same meaning, new structure, one key word.',m:7,make:a=>{const x=fewest(gi(i=>inn(a)(i)&&i.t==='t'),9);return[{k:'model',i:x.pop()},...x.map(it)]}},
  meet:{t:'New words',d:'Guess first. Then read the entry.',m:6,make:a=>{const[l,n]=a.split(':');return batch(l,+n).map(v=>vc(v,'vm'))},o:{entry:1}},
- pairs:{t:'Pair them up',d:'Five words, five definitions, as fast as you can.',m:3,make:a=>{const[l,n]=a.split(':');const w=batch(l,+n);return chunk(shuf(w),5).filter(c=>c.length>2).map(c=>({k:'pairs',w:c}))}},
+ pairs:{t:'Pair them up',d:'Five words, five definitions, as fast as you can.',m:3,make:a=>{const[l,n]=a.split(':');const w=batch(l,+n);return chunk(shuf(w),5).filter(c=>c.length>2).map((c,i)=>({k:'pairs',w:c,pic:i%2===1&&c.every(v=>v.pic)}))}},
  cipher:{t:'Crack the word',d:'Rebuild each word from its pieces.',m:5,make:a=>{const[l,n]=a.split(':');return shuf(batch(l,+n)).slice(0,14).map(v=>vc(v,'vc'))}},
+ ears:{t:'Name that sound',d:'Sound on. What do you hear?',m:4,make:()=>shuf(WS).sort((x,y)=>box(x.id)-box(y.id)).slice(0,14).map(v=>vc(v,'vn'))},
  bets:{t:'Place your bets',d:'How sure are you? Bet before you see the answers.',m:5,make:a=>{const vs=shuf(D.vocab.filter(v=>inn(a)(v)&&box(v.id)>0)).sort((x,y)=>isDue(y.id)-isDue(x.id)||box(x.id)-box(y.id)).slice(0,6);const v2=vs.length<6?pick(D.vocab.filter(inn(a)),6):vs;return spread([...v2.map(v=>vc(v,'vm')),...fewest(gi(i=>inn(a)(i)&&i.t==='g'),5).map(it)])},o:{bet:1}},
  sprint:{t:'From memory',d:'Definitions in, words out. All typed.',m:7,make:a=>shuf(D.vocab.filter(v=>inn(a)(v)&&box(v.id)>0)).sort((x,y)=>isDue(y.id)-isDue(x.id)||box(x.id)-box(y.id)).slice(0,18).map((v,i)=>vc(v,i%3===2?'vx':'vt'))},
  review:{t:'Old cases',d:'What you’re about to forget, just in time.',m:9,make:()=>{const d=late().slice(0,CAP);return spread(d.map(i=>V[i]?vcard(V[i]):gcard(i)))}},
@@ -99,7 +135,7 @@ function plan(u,d){const A=u+'A',B=u+'B',f=['field',u+':'+(d-1)];
  return({1:[['first',''+u],...(u>1?[['review','']]:[]),['scene',A],['rules',A],['build',A],['gaps',A],['sort',A],f],
  2:[['review',''],['meet',A+':0'],['pairs',A+':0'],['blitz',A],['meet',A+':1'],['cipher',A+':1'],['red',A],f],
  3:[['review',''],['scene',B],['rules',B],['build',B],['gaps',B],['sort',B],f],
- 4:[['review',''],['meet',B+':0'],['pairs',B+':0'],['blitz',B],['meet',B+':1'],['cipher',B+':1'],['red',B],f],
+ 4:[['review',''],['meet',B+':0'],['pairs',B+':0'],['blitz',B],['meet',B+':1'],['cipher',B+':1'],[u===4?'ears':'red',B],f],
  5:[['review',''],['trans',A],['meet',A+':2'],['bets',''+u],['meet',B+':2'],['write',A+':0'],f],
  6:[['review',''],['trans',B],['blitz',''+u],['sprint',''+u],['boss',''+u],f],
  7:u===5?[['review',''],['weak','5'],['cipher',B+':2'],['fin',''],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]:[['review',''],['weak',''+u],['cipher',B+':2'],['write',B+':0'],['build',''+u],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]})[d].map(([t,a],i)=>({key:`${u}.${d}.${i}`,t,a}))}
@@ -116,6 +152,7 @@ function vToday(){const u=S.view,un=U(u),cur=u===S.unit,ids=idsOf(u),solid=ids.f
  const ios=/iPhone|iPad/.test(navigator.userAgent)&&!standalone();
  $('#view').innerHTML=`<div class="top"><h1>The Last Word</h1><span>${rank()}, ${S.pts} pts</span></div>
  ${ios?`<div class="box" style="margin:0 0 14px"><strong>Install it before you start</strong><p class="note">In Safari, tap Share, then “Add to Home Screen”, then “Add”. Always open it from that icon: progress made in Safari doesn’t carry over to the app.</p></div>`:''}
+ ${!ios&&(!key||['key','repo','write'].includes(cst))?`<div class="box" style="margin:0 0 14px"><p class="note">${CMSG[key?cst:'off']}</p><button class="link" data-act="cloud" style="padding-bottom:0">Save my progress online</button></div>`:''}
  <section class="leaf"><h2>${['one','two','three','four','five'][u-1]}</h2><p class="pos">unit, noun</p>
  <ol class="senses"><li><b>1</b>${esc(un.name)}</li>
  <li><b>2</b>${cur&&!over?`day ${S.day} of 7`:S.letters.includes(u)?'solved':u>S.unit?'still locked':'open again'}</li>
@@ -128,7 +165,7 @@ function vToday(){const u=S.view,un=U(u),cur=u===S.unit,ids=idsOf(u),solid=ids.f
  ${next&&left<=3&&(S.day!==7||S.letters.includes(S.unit))?`<button class="link" data-close>Close the day without the last ${left===1?'round':left+' rounds'}</button>`:''}`:
  over&&u===5?`<h2 class="h">All five units are done</h2><p>Keep your memory alive: open the app every few days and clear your old cases.</p><button class="btn" style="margin-top:14px" data-free="review">Old cases (${due().length} due)</button>`:
  u>S.unit?`<h2 class="h">Locked</h2><p>Beat ${esc(U(u-1).suspect.name)} in the Unit ${u-1} interrogation to open this unit. If you already know the material, take the interrogation early.</p>`:''}
- ${u<=S.unit||over?`<h2 class="h">Free play</h2><p class="note">Fancy a change? Pick a game from this unit.</p><div class="chips">${[['blitz','Beat the clock'],['bets','Place your bets'],['sprint','From memory'],['trans','Say it another way'],['red','Red pencil'],['build','Rebuild it'],['weak','Weak spots'],['review','Old cases'],['boss','Interrogation']].map(([k,n])=>`<button data-free="${k}">${n}</button>`).join('')}</div>`:''}
+ ${u<=S.unit||over?`<h2 class="h">Free play</h2><p class="note">Fancy a change? Pick a game from this unit.</p><div class="chips">${[...(u===4?[['ears','Name that sound']]:[]),['blitz','Beat the clock'],['bets','Place your bets'],['sprint','From memory'],['trans','Say it another way'],['red','Red pencil'],['build','Rebuild it'],['weak','Weak spots'],['review','Old cases'],['boss','Interrogation']].map(([k,n])=>`<button data-free="${k}">${n}</button>`).join('')}</div>`:''}
  <button class="link" data-help>How it works</button>`}
 const title=r=>r.t==='field'?U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][0]:r.t==='boss'?'Interrogation: '+U(+r.a).suspect.name.replace('Dr ',''):r.t==='rules'?'The rules: '+LES[r.a].gram.split(':')[0]:r.t==='scene'?LES[r.a].scene.title:R[r.t].t;
 const desc=r=>r.t==='field'?'Away from the phone: '+U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][1]:r.t==='scene'?'Read the story, find the clue.':R[r.t].d;
@@ -140,7 +177,7 @@ $('#view').onclick=e=>{const q=s=>e.target.closest(s);let b;
  else if(q('[data-help]')){tab='help';draw();scrollTo(0,0)}
  else if(b=q('[data-act]'))act[b.dataset.act](b)};
 function closeDay(){S.last=day();if(S.day===7&&!S.letters.includes(S.unit)){toast('Beat the suspect to open the next unit. There’s no limit to your attempts.');return}
- if(S.day<7)S.day++;else if(S.letters.includes(S.unit)){S.day=1;S.unit++;S.view=Math.min(5,S.unit)}save();draw();scrollTo(0,0);toast(S.day===1&&S.unit<=5?'Week closed. Save a copy of your progress (Progress tab).':'Day closed. Well done.')}
+ if(S.day<7)S.day++;else if(S.letters.includes(S.unit)){S.day=1;S.unit++;S.view=Math.min(5,S.unit)}save();draw();sync();scrollTo(0,0);toast('Day closed. Well done.')}
 function vCase(){const L=S.letters,all=L.length===5;
  $('#view').innerHTML=`<div class="top"><h1>Case file</h1><span>${S.clues.length} of 10 clues</span></div>
  <p>Ada Penhallow has vanished on the day her dictionary goes to press, and the last entry of the last page is missing. Every lesson hides a clue. Every suspect you beat hands over a letter.</p>
@@ -158,7 +195,7 @@ function vIndex(){const q=forms(filt.q)[0],has=x=>!q||x.toLowerCase().replace(/�
  <input class="search" type="search" placeholder="Search words and rules" value="${esc(filt.q)}" aria-label="Search">
  <div class="chips">${['All units',1,2,3,4,5].map((n,i)=>`<button data-act="fu" data-n="${i}" aria-pressed="${filt.u===i}">${i?'Unit '+n:n}</button>`).join('')}</div>
  ${rules.length&&(filt.q||filt.u)?`<h2 class="h">Grammar</h2>${rules.map(([l,r])=>`<details class="entry"><summary><b class="hw" style="font-size:18px">${esc(r.h)}</b> <span class="lvl">${l.id}, ${LV[box(r.k)]}</span></summary><p>${md(r.p)}</p>${FIG[r.k]?`<figure>${FIG[r.k]}</figure>`:''}${r.ex.map(x=>`<p><i>${esc(x)}</i></p>`).join('')}${r.tip?`<p class="sub">${esc(r.tip)}</p>`:''}</details>`).join('')}<h2 class="h">Vocabulary</h2>`:''}
- ${list.map(v=>`<div class="entry"><span class="lvl">${v.l}, ${LV[box(v.id)]}</span><b class="hw">${esc(v.t)}</b><button class="say" data-say="${esc(term(v))}">Listen</button><p>${esc(v.d)}</p><p><i>${fullEx(v)}</i></p></div>`).join('')||'<p class="note">No matches. Try a shorter word.</p>'}
+ ${list.map(v=>`<div class="entry"><span class="lvl">${v.l}, ${LV[box(v.id)]}</span>${pic(v,'side')}<b class="hw">${esc(v.t)}</b>${btns(v)}<p>${esc(v.d)}</p><p><i>${fullEx(v)}</i></p></div>`).join('')||'<p class="note">No matches. Try a shorter word.</p>'}
  ${list.length<words.length?'<p class="note" style="margin-top:14px">Search or choose a unit to see the rest.</p>':''}`;
  const s=$('.search');s.oninput=()=>{filt.q=s.value;clearTimeout(vIndex.t);vIndex.t=setTimeout(()=>{const p=s.selectionStart;vIndex();const n=$('.search');n.focus();n.setSelectionRange(p,p)},300)}}
 function vProg(){const d=[...Array(7)].map((_,i)=>addDays(i-6)),mx=Math.max(60,...d.map(x=>(S.mins[x]||0)/60));const tot=Math.round(Object.values(S.mins).reduce((a,b)=>a+b,0)/60);
@@ -171,26 +208,30 @@ function vProg(){const d=[...Array(7)].map((_,i)=>addDays(i-6)),mx=Math.max(60,.
  ${u.lessons.map(l=>{const g=D.kps.filter(k=>k.l===l.id).map(k=>k.id),w=D.vocab.filter(k=>k.l===l.id).map(k=>k.id);return`<div class="row" data-u="${u.n}"><span>${l.id} ${esc(l.gram)}</span><span>${pct(g)} %</span><div class="bar"><i style="width:${pct(g)}%"></i></div></div><div class="row" data-u="${u.n}"><span>${l.id} vocabulary</span><span>${pct(w)} %</span><div class="bar"><i style="width:${pct(w)}%"></i></div></div>`}).join('')}`).join('')}
  ${S.fin?`<h2 class="h">Final test</h2><p>${S.fin.p} %. ${S.fin.weak.length?'To review: '+S.fin.weak.map(esc).join('; ')+'.':'No weak areas.'}</p>`:''}
  <h2 class="h">Your writing</h2>${Object.keys(S.write).length?`<p class="note">${Object.keys(S.write).length} texts saved. Copy them all at once and ask for a single correction.</p><button class="btn ghost" style="margin-top:10px" data-act="copyall">Copy all my texts</button>`:'<p class="note">Nothing yet. The first task comes on day 5.</p>'}
- <h2 class="h">Backup and settings</h2><p class="note">Your progress lives only on this phone. Save a copy once a week.</p>
+ <h2 class="h" id="cloud">Online saving</h2>${key?`<p>${cst==='ok'?`<strong style="color:var(--ok)">Saved online at ${cwhen}.</strong> It saves by itself after every round, and you can carry on from any device with the same key.`:cst==='off'?'Connecting…':CMSG[cst]}</p>`:`<p>${CMSG.off}</p>`}
+ ${!key||['key','repo','write'].includes(cst)?`<ol style="padding-left:22px;display:grid;gap:6px;margin-top:10px"><li>Create the private repository: <a href="https://github.com/new?owner=daviposi-lab&name=progreso-ingles&visibility=private" target="_blank" rel="noopener">open GitHub</a> and tap “Create repository”.</li><li>Create the key: <a href="https://github.com/settings/personal-access-tokens/new?name=The+Last+Word&description=Saves+my+English+progress&target_name=daviposi-lab&expires_in=none&contents=write" target="_blank" rel="noopener">open GitHub</a>. Under “Repository access”, choose “Only select repositories” and pick “progreso-ingles”. Check that it says “No expiration” and “Contents: Read and write”. Tap “Generate token” and copy it.</li><li>Paste it here.</li></ol>
+ <form id="kf"><input type="text" name="username" autocomplete="username" value="The Last Word" hidden><input class="in" type="password" name="password" autocomplete="current-password" placeholder="Paste your key" aria-label="Your GitHub key"><button class="btn" style="margin-top:10px">Save my progress online</button></form>`:`<button class="btn ghost" style="margin-top:10px" data-act="now">Save now</button><button class="link" data-act="unkey">Disconnect this device</button>`}
+ <h2 class="h">Backup and settings</h2><p class="note">You can also keep a copy as a file.</p>
  <button class="btn ghost" style="margin-top:10px" data-act="exp">Save a copy</button><button class="btn ghost" data-act="imp">Restore a copy</button>
  <button class="btn ghost" data-act="snd">Sound: ${S.sound?'on':'off'}</button><button class="link" data-help>How it works</button><button class="link" data-act="wipe" style="color:var(--bad);display:block">Erase everything</button>
  <input type="file" id="file" accept=".json,application/json" hidden>`;
- $('#file').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());if(s.v!==1||!s.kp)throw 0;S=Object.assign(fresh(),s);save();draw();toast('Copy restored.')}catch(x){toast('That file isn’t a copy of this app.')}}}
+ const kf=$('#kf');if(kf)kf.onsubmit=async e=>{e.preventDefault();const v=kf.password.value.trim();if(!/^(github_pat_|ghp_)\w{20,}$/.test(v))return toast('That doesn’t look like a GitHub key. It starts with github_pat_');key=v;try{localStorage.setItem(KK,key)}catch(x){}toast('Connecting…');const c=await sync();draw();toast(c==='ok'?'Connected. Your progress is now saved online.':CMSG[c]);const h=$('#cloud');h&&h.scrollIntoView()};
+ $('#file').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());if(s.v!==1||!s.kp)throw 0;S=Object.assign(fresh(),s,{era:Math.max(S.era||0,s.era||0)+1});save();draw();toast('Copy restored.')}catch(x){toast('That file isn’t a copy of this app.')}}}
 function vHelp(){$('#view').innerHTML=`<div class="top"><h1>How it works</h1></div>
  <h2 class="h">Install it on your iPhone</h2><ol><li>Open the link in Safari.</li><li>Tap the Share button.</li><li>Tap “Add to Home Screen”.</li><li>Tap “Add”.</li><li>Open it from the icon. It works offline.</li></ol>
  <h2 class="h">Every day</h2><p>Tap the big button and follow the plan: about 40 minutes of games and 15 to 25 of “Field work”, which you do with the book and without your phone. Every round is a different game. When you finish, tap “Close day”.</p>
  <h2 class="h">Every week</h2><p>Days 1 and 2: first lesson. Days 3 and 4: second lesson. Day 5: transformations and writing. Day 6: interrogation. Day 7: repairing your weak spots. That makes 7 days a unit and 35 days in all. If you miss a day, the plan waits for you. To open the next unit you have to win the interrogation; you can repeat it as often as you like.</p>
  <h2 class="h">What everything means</h2><p><strong>Mastered:</strong> you’ve got it right on three different days. If you get it wrong, it drops a level and comes back the next day.</p><p><strong>Old cases:</strong> spaced revision after 1, 3, 7, 14 and 30 days.</p><p><strong>×2 and ×3:</strong> double points after 3 right answers in a row, triple after 6.</p><p><strong>Red strikethrough and blue text:</strong> your mistake and its correction, as on a printer’s proof.</p><p><strong>sb, sth:</strong> somebody, something. <strong>BrE:</strong> British English.</p><p><strong>Interrogation:</strong> 20 questions and no more than 4 mistakes. If you haven’t consolidated 60 % of the unit yet, the limit drops to 2.</p>
  <h2 class="h">If your answer was right too</h2><p>Tap “My answer is also right”. Written answers accept contractions, but not every possible variant.</p>
- <h2 class="h">Your progress</h2><p>It is saved only on this phone. In Progress you can save a copy and restore it. There are no accounts and nothing is sent anywhere.</p>
+ <h2 class="h">Your progress</h2><p>It is saved on this phone after every answer. Once you paste your key in Progress, it is also saved by itself in your own private GitHub repository, and any device with the same key carries on where you left off. If two devices were used without a connection, both sets of answers are kept.</p>
  <button class="btn" style="margin-top:20px" data-act="home">Back to Today</button>`}
 function copy(t,ok){const f=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');toast(ok)}catch(e){toast('Couldn’t copy. Select the text and copy it by hand.')}a.remove()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast(ok),f):f()}
 const ASK='Correct these C1 English texts. For each one: list my mistakes with the correction and a one-line reason, then give two more natural or advanced alternatives. Don’t rewrite the whole text.\n\n';
-const act={home(){tab='today';draw();scrollTo(0,0)},fu(b){filt.u=+b.dataset.n;vIndex()},snd(){S.sound=S.sound?0:1;save();vProg()},
+const act={async now(){const c=await sync();toast(c==='ok'?'Saved online.':CMSG[c])},unkey(){key='';cst='off';try{localStorage.removeItem(KK)}catch(e){}draw();toast('This device no longer saves online.')},cloud(){tab='progress';draw();const h=$('#cloud');h&&h.scrollIntoView()},home(){tab='today';draw();scrollTo(0,0)},fu(b){filt.u=+b.dataset.n;vIndex()},snd(){S.sound=S.sound?0:1;save();vProg()},
  copyall(){copy(ASK+Object.values(S.write).map((w,i)=>`TEXT ${i+1}. Task: ${w.p}\n${w.x}`).join('\n\n'),'Copied. Paste it wherever you want the correction.')},
  async exp(){const n='last-word-'+day()+'.json',b=new Blob([JSON.stringify(S)],{type:'application/json'});try{const f=new File([b],n,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()},
  imp(){$('#file').click()},
- wipe(b){if(b.dataset.sure){S=fresh();save();draw();toast('Erased.')}else{b.dataset.sure=1;b.textContent='Tap again to erase all your progress'}},
+ wipe(b){if(b.dataset.sure){const era=(S.era||0)+1;S=fresh();S.era=era;save();draw();toast('Erased.')}else{b.dataset.sure=1;b.textContent='Tap again to erase all your progress'}},
  solve(){solve()},epi(){epilogue()}};
 /* ---------- player ---------- */
 let P=null;const PL=$('#player');
@@ -214,7 +255,7 @@ function next(){clockTime();P.i++;show()}
 function bet(c){frame(`<p class="ask">How sure are you?</p>${stem(c)}<div class="bet">${[[5,'A guess'],[15,'Fairly sure'],[40,'Certain']].map(([n,t])=>`<button class="opt" data-n="${n}"><strong>${n}</strong><small>${t}</small></button>`).join('')}</div><p class="note" style="margin-top:14px">Right, and you win the bet. Wrong, and you lose it.</p>`);
  $('.bet').onclick=e=>{const b=e.target.closest('button');if(b){c.bet=+b.dataset.n;show()}}}
 const blank='<span class="gap">&nbsp;</span>';
-const stem=c=>c.v?`<p class="def">${esc(c.v.d)}</p><p class="eg">${gapEx(c.v)}</p>`:`<p class="q">${esc(c.i.s).replace(/___/g,blank)}</p>`;
+const stem=c=>c.v?`${c.k==='vm'&&!P.o.boss&&!P.o.exam&&!P.o.fin&&!P.o.bet?pic(c.v):''}<p class="def">${esc(c.v.d)}</p><p class="eg">${gapEx(c.v)}</p>`:`<p class="q">${esc(c.i.s).replace(/___/g,blank)}</p>`;
 /* result of a card */
 function done(ok,c,info){info=info||{};if(c.i)S.seen[c.i.id]=(S.seen[c.i.id]||0)+1;
  if(c.kp&&!c.again)mark(c.kp,ok);
@@ -227,9 +268,9 @@ function sheet(ok,c,info){const s=P.o.boss?U(P.u).suspect:null,line=s?pick(ok?s.
  const d=document.createElement('div');d.className='sheet'+(ok?'':' bad');
  d.innerHTML=`<div><h3>${s?esc(line):ok?(P.combo>=3?P.combo+' in a row':['Right','Yes','Exactly'][P.i%3]):info.close?'Nearly':'Not this time'}</h3>
  ${info.given&&!ok?`<p class="proof"><s>${esc(info.given)}</s> <ins>${esc(info.right)}</ins></p>`:info.right?`<p class="proof">${esc(info.right)}</p>`:''}
- ${info.why?`<p class="why">${esc(info.why)}</p>`:''}${c.v?`<p class="why"><strong>${esc(c.v.t)}</strong> <button class="say" data-say="${esc(term(c.v))}">Listen</button>${c.k==='vx'?'<br>'+esc(c.v.d):''}</p><p class="why"><em>${fullEx(c.v)}</em></p>`:''}
+ ${info.why?`<p class="why">${esc(info.why)}</p>`:''}${c.v?`${c.k==='vx'||c.k==='vm'&&!P.o.boss&&!P.o.bet&&!P.o.exam?'':pic(c.v)}<p class="why"><strong>${esc(c.v.t)}</strong> ${btns(c.v)}${c.k==='vx'||c.k==='vn'?'<br>'+esc(c.v.d):''}</p><p class="why"><em>${fullEx(c.v)}</em></p>`:''}
  <button class="btn">Continue</button>${!ok&&info.typed?'<button class="link">My answer is also right</button>':''}</div>`;
- PL.append(d);d.querySelector('.btn').onclick=next;setTimeout(()=>{const b=d.querySelector('.btn');b&&b.focus({preventScroll:true})},60);
+ PL.append(d);if(c.v&&c.v.snd&&c.k!=='vn'&&S.sound&&!P.o.boss)setTimeout(()=>hear(c.v.snd),350);d.querySelector('.btn').onclick=next;setTimeout(()=>{const b=d.querySelector('.btn');b&&b.focus({preventScroll:true})},60);
  const l=d.querySelector('.link');if(l)l.onclick=()=>{S.over++;P.over++;if(!c.again){P.bad--;P.ok++;P.miss.pop();const j=P.cards.length-1;if(P.cards[j].again&&P.cards[j].kp===c.kp&&!P.o.noretry)P.cards.pop();const k=S.kp[c.kp];if(k){k.x--;k.o++;k.b=Math.max(1,k.b)}}if(c.bet)P.chips+=2*c.bet;P.pts+=c.bet||10;P.combo=(c.combo||0)+1;next()}}
 function choice(opts,right,cb,cls){const el=$('.opts');el.onclick=e=>{const b=e.target.closest('.opt');if(!b||el.dataset.x)return;el.dataset.x=1;const ok=b.dataset.v===right;[...el.children].forEach(x=>{x.disabled=true;if(x.dataset.v===right)x.classList.add('good')});if(!ok)b.classList.add('wrong');cb(ok,b.dataset.v)}}
 const optHTML=(a,two)=>`<div class="opts ${two?'two':''}">${a.map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
@@ -254,16 +295,18 @@ const C={
    $('.ask').textContent=hit?'Found it. How do you put it right?':'It was the part in red. How do you put it right?';
    $('#fix').innerHTML=optHTML(shuf(i.o));choice(0,i.o[0],ok=>done(ok&&hit,c,{right:glue(i.s.replace(/\[.+?\]/,/nothing/.test(i.o[0])?'':i.o[0])).replace(/\s+/g,' '),why:i.y}))}},
  o(c){const i=c.i,all=shuf([...i.s,...(i.d?i.d.split('|'):[])]).map((t,j)=>({t,j}));tileGame(c,'Put the sentence in order.'+(i.d?' One piece doesn’t belong.':''),'',all,i.s.length,a=>a.join(' ')===i.s.join(' '),i.s.join(' '),i.y,'')},
- vm(c){const v=c.v,o=shuf([v,...distract(v,3)]);frame(`<p class="ask">Which word or phrase fits?</p>${stem(c)}${optHTML(o.map(x=>term(x)))}`);
-  choice(0,term(v),(ok,g)=>done(ok,c,{given:g,right:ok?'':term(v)}))},
- vc(c){const v=c.v,t=term(v),w=t.split(' ');if(w.length>1){const ex=pick([...new Set(D.vocab.filter(x=>x.l===v.l&&x.id!==v.id).flatMap(x=>term(x).split(' ')))].filter(x=>!w.includes(x)&&x.length>1),2);
+ vm(c){const v=c.v,o=shuf([fits(v),...distract(v,3)]);frame(`<p class="ask">Which word or phrase fits?</p>${stem(c)}${optHTML(o)}`);
+  choice(0,fits(v),(ok,g)=>done(ok,c,{given:g,right:ok?'':fits(v)}))},
+ vn(c){const v=c.v,bad=new Set(ALIKE.filter(g=>g.includes(v.snd)).flat()),o=shuf([v,...pick(WS.filter(x=>x.id!==v.id&&!bad.has(x.snd)),3)]);frame(`<p class="ask">What do you hear?</p><button class="btn ghost hear" data-hear="${v.snd}">Play it again</button>${optHTML(o.map(x=>x.t))}`);hear(v.snd);
+  choice(0,v.t,(ok,g)=>done(ok,c,{given:g,right:ok?'':v.t}))},
+ vc(c){const v=c.v,t=fits(v),w=t.split(' ');if(w.length>1){const ex=pick([...new Set(D.vocab.filter(x=>x.l===v.l&&x.id!==v.id).flatMap(x=>fits(x).split(' ')))].filter(x=>!w.includes(x)&&x.length>1),2);
    tileGame(c,'Build the expression. Two pieces don’t belong.',stem(c),shuf([...w,...ex]).map((t,j)=>({t,j})),w.length,a=>a.join(' ')===t,t,'','')}
   else{const l=[...t],s=shuf(l);tileGame(c,'Spell the word.',stem(c),s.map((t,j)=>({t,j})),l.length,a=>a.join('')===t,t,'','l')}},
- vt(c){const v=c.v;typed(c,'Type the word or phrase, in its dictionary form.',stem(c),vAns(v),term(v),1,box(v.id)>=4?'':init(term(v)),'')},
- vx(c){const v=c.v;typed(c,'No definition this time. Complete it from the context, in the dictionary form.',`<p class="q">${gapEx(v)}</p>`,vAns(v),term(v),1,init(term(v)),'')},
+ vt(c){const v=c.v;typed(c,'Type the word or phrase that fits.',stem(c),vAns(v),fits(v),1,box(v.id)>=4?'':init(fits(v)),'')},
+ vx(c){const v=c.v;typed(c,v.pic?'Complete it from the drawing and the context.':'No definition this time. Complete it from the context.',`${pic(v,'big')}<p class="q">${gapEx(v)}</p>`,vAns(v),fits(v),1,init(fits(v)),'')},
  sort(c){const s=c.s;frame(`<p class="ask">${esc(s.title)}</p><p class="sortword">${esc(c.w)}</p>${optHTML([s.l,s.r],1)}`);choice(0,c.r?s.r:s.l,ok=>done(ok,c,{right:c.w.replace('___',c.r?s.r.replace('…',''):s.l.replace('…',''))+(/___/.test(c.w)?'':': '+(c.r?s.r:s.l).toLowerCase()),why:s.why}))},
  pairs(c){const L=shuf(c.w),Rr=shuf(c.w);let a=null,b=null,n=0;const bad=new Set(),t0=Date.now();
-  frame(`<p class="ask">Match each word with its definition.</p><div class="pairs"><div class="col">${L.map(v=>`<button class="t" data-s="a" data-id="${v.id}">${esc(v.t)}</button>`).join('')}</div><div class="col">${Rr.map(v=>`<button data-s="b" data-id="${v.id}">${esc(v.d)}</button>`).join('')}</div></div>`);
+  frame(`<p class="ask">Match each word with its ${c.pic?'drawing':'definition'}.</p><div class="pairs"><div class="col">${L.map(v=>`<button class="t" data-s="a" data-id="${v.id}">${esc(v.t)}</button>`).join('')}</div><div class="col">${Rr.map(v=>`<button data-s="b" data-id="${v.id}" ${c.pic?`aria-label="${esc(v.d)}"`:''}>${c.pic?pic(v):esc(v.d)}</button>`).join('')}</div></div>`);
   $('.pairs').onclick=e=>{const x=e.target.closest('button');if(!x||x.classList.contains('gone'))return;const side=x.dataset.s;
    $('.pairs').querySelectorAll(`[data-s=${side}]`).forEach(y=>y.classList.remove('sel'));x.classList.add('sel');side==='a'?a=x:b=x;snd.tick();
    if(a&&b){if(a.dataset.id===b.dataset.id){[a,b].forEach(y=>{y.classList.remove('sel');y.classList.add('gone')});P.combo++;P.best=Math.max(P.best,P.combo);P.pts+=5;snd.ok(P.combo);if(++n===c.w.length){const s=Math.round((Date.now()-t0)/1000);c.w.forEach(v=>{const ok=!bad.has(v.id);mark(v.id,ok);if(ok)P.ok++;else{P.bad++;P.miss.push({c:{v},info:{}})}});if(s<25)P.pts+=15;toast(s+' seconds'+(s<25?', 15 bonus points':''));setTimeout(()=>P&&next(),700)}}
@@ -294,12 +337,12 @@ function finish(){clearInterval(P.tm);clockTime();const p=P,o=p.o,tot=p.ok+p.bad
  if(o.boss){const s=U(p.u).suspect,win=p.bad<=p.max&&p.i>=p.cards.length;S.boss[p.u]=Math.max(S.boss[p.u]||0,Math.round(100*p.ok/p.cards.length));complete=win;big=p.ok+' / '+p.cards.length;head=win?'“'+s.win+'”':'“'+s.lose+'”';
   if(win){snd.win();if(!S.letters.includes(p.u)){S.letters.push(p.u);p.pts+=300;S.pts+=300}extra=`<div class="letters"><div class="lt on reveal">${U(p.u).letter}</div></div>${S.letters.length===5?'You have all five letters. Open the case file.':'A letter for your case file.'}`}else extra='Go through your mistakes below, play “Weak spots” and try again today or tomorrow.'}
  if(o.fin){const w={};p.miss.forEach(m=>{const l=m.c.i?m.c.i.l+' '+LES[m.c.i.l].gram:m.c.v.l+' vocabulary';w[l]=(w[l]||0)+1});S.fin={p:pc,d:day(),weak:Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])};head=pc>=80?'You’ve mastered five units':'You’re close';extra=S.fin.weak.length?'Weakest: '+S.fin.weak.join('; '):''}
- if(p.r.key!=='free'&&complete)S.done[p.r.key]=1;save();if(!o.boss&&pc>=75)snd.win();
+ if(p.r.key!=='free'&&complete)S.done[p.r.key]=1;save();sync();if(!o.boss&&pc>=75)snd.win();
  const nx=p.r.key!=='free'&&S.unit<=5?plan(S.unit,S.day).find(r=>!isDone(r)):null;const solo=['scene','write','field'].includes(p.r.t);
  P={r:p.r,def:p.def,o:{},cards:[1],i:1,combo:0,mark:Date.now()};
  frame(`${solo?`<p class="big">${p.r.t==='scene'?'Clue filed':'Done'}</p>`:`<div class="score">${big}</div><p class="big" style="font-size:25px;margin-top:8px">${esc(head)}</p>`}
  <p class="note" style="margin-top:10px">${p.pts>=0?'+':''}${p.pts} points${p.best>2?`, longest run ${p.best}`:''}${p.over?`, ${p.over} counted by you`:''}</p>${extra?`<div style="margin-top:12px">${extra}</div>`:''}
- ${p.miss.length?`<h2 class="h">To look at again</h2>${p.miss.map(m=>m.c.v?`<div class="entry"><b class="hw">${esc(m.c.v.t)}</b><p>${esc(m.c.v.d)}</p><p><i>${fullEx(m.c.v)}</i></p></div>`:`<div class="entry"><p>${esc(m.c.txt||m.c.w||(m.c.i&&m.c.i.t!=='e'&&m.c.i.t!=='o'?(m.c.i.p?m.c.i.p+' ':'')+m.c.i.s:'')||'')}</p>${m.info.right?`<p><b class="hw" style="font-size:18px">${esc(m.info.right)}</b></p>`:''}<p class="sub">${esc(m.info.why||'')}</p></div>`).join('')}`:''}`,
+ ${p.miss.length?`<h2 class="h">To look at again</h2>${p.miss.map(m=>m.c.v?`<div class="entry">${pic(m.c.v,'side')}<b class="hw">${esc(m.c.v.t)}</b><p>${esc(m.c.v.d)}</p><p><i>${fullEx(m.c.v)}</i></p></div>`:`<div class="entry"><p>${esc(m.c.txt||m.c.w||(m.c.i&&m.c.i.t!=='e'&&m.c.i.t!=='o'?(m.c.i.p?m.c.i.p+' ':'')+m.c.i.s:'')||'')}</p>${m.info.right?`<p><b class="hw" style="font-size:18px">${esc(m.info.right)}</b></p>`:''}<p class="sub">${esc(m.info.why||'')}</p></div>`).join('')}`:''}`,
  `${nx?`<button class="btn">Next: ${title(nx)}</button>`:''}<button class="btn ${nx?'ghost':''}" data-q>${nx?'Take a break':'Back'}</button>`,'');
  $('[data-q]').onclick=quit;if(nx)$('.pf .btn').onclick=()=>play(nx)}
 /* ---------- solving the case ---------- */
@@ -319,8 +362,9 @@ function epilogue(){mini();const T=['Constance Vail looks at the stick in her ha
 /* ---------- start ---------- */
 if(window.visualViewport){const vv=visualViewport,fit=()=>{PL.style.height=vv.height+'px';PL.style.top=vv.offsetTop+'px'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 if(!S.view||S.view>5)S.view=Math.min(5,S.unit);draw();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.mark)clockTime();save()}else if(P)P.mark=Date.now();else draw()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.mark)clockTime();save();sync()}else{if(P)P.mark=Date.now();else draw();sync()}});
+window.addEventListener('online',()=>sync());sync();
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!P)location.reload()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-window.__lw={get S(){return S},set S(x){S=x;save();draw()},R,plan,play,check,vAns,surf,term,distract,get P(){return P},due,isDone,C,D};
+window.__lw={get S(){return S},set S(x){S=x;save();draw()},R,plan,play,check,vAns,fits,term,facts,distract,get P(){return P},join,sync,due,isDone,C,D};
 })();
