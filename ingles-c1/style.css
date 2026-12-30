@@ -214,3 +214,9 @@ figure text{font:500 14.5px var(--sans);fill:var(--ink)}figure text.b{font-weigh
 .key{font:700 25px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;margin-top:8px;user-select:all;-webkit-user-select:all}
 #tabs button{white-space:nowrap}
 @media(max-width:400px){#tabs button{font-size:14px;padding-left:2px;padding-right:2px}}
+
+.people li.opn{flex-wrap:wrap}.people .two{flex-basis:100%}
+.two{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.two .btn.small{flex:1 1 130px;margin-top:0;white-space:nowrap}
+.nw{display:flex;align-items:center;gap:12px}
+.people .say{min-height:44px;padding:8px 14px}
+#news{margin:0 0 14px}#goal{margin:0 0 14px}.leaf~#goal{margin:14px 0 0}
