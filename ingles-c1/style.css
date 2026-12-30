@@ -166,3 +166,9 @@ figure text{font:500 14.5px var(--sans);fill:var(--ink)}figure text.b{font-weigh
 .pic{display:flex;gap:10px;margin:0 0 14px}.pic svg{width:58px;height:58px;flex:none}.pic.big svg{width:80px;height:80px}.sheet .pic{margin:10px 0 0}.sheet .pic svg{width:48px;height:48px}
 .pic.side{float:left;gap:4px;margin:2px 12px 4px 0}.pic.side svg{width:34px;height:34px}.entry::after{content:"";display:block;clear:both}
 .pairs .pic{margin:0;justify-content:center}.pairs .pic svg{width:42px;height:42px}.hear{margin:18px 0 0;padding:26px}
+
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.days button{border:1.5px solid var(--line);background:none;border-radius:10px;min-height:44px;font-size:17px;font-weight:650}
+.days button.won{border-color:var(--ok);color:var(--ok)}
+.days button[aria-pressed=true]{background:var(--cloth);color:var(--on);border-color:var(--cloth)}
+.btn.small{width:auto;padding:10px 16px;font-size:16px;align-self:center;min-height:44px}
