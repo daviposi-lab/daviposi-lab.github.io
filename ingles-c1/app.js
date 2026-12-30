@@ -14,13 +14,19 @@ function day(d){const x=d?new Date(d):new Date();return x.getFullYear()+'-'+Stri
 function addDays(n){const x=new Date();x.setDate(x.getDate()+n);return day(x)}
 /* ---------- spaced repetition: 0 new, 5 mastered ---------- */
 const GAP=[0,1,3,7,14,30];
-function mark(id,ok,boost){const t=day(),k=S.kp[id]||(S.kp[id]={b:0,d:t,l:'',o:0,x:0});
-  if(ok){k.o++;if(k.b===0||(k.l!==t&&k.d<=t)){k.b=Math.min(5,Math.max(k.b+1,boost||0));k.d=addDays(GAP[k.b])}}
-  else{k.x++;k.b=Math.max(1,k.b-(k.b>2?2:1));k.d=addDays(1)}
+function mark(id,ok,ev,wrote){const t=day(),k=S.kp[id]||(S.kp[id]={b:0,d:t,l:'',o:0,x:0});
+  const had=evid(id);if(ok){k.o++;k.e=Math.min(9,had+(ev||1));if(wrote)k.w=1;if(k.b===0||(k.l!==t&&k.d<=t)){k.b=Math.min(5,k.b+1);k.d=addDays(GAP[k.b])}}
+  else{k.x++;k.e=0;k.b=Math.max(1,k.b-(k.b>2?2:1));k.d=addDays(1)}
   k.l=t}
+/* evidence: right answers since the last mistake, wherever they happen. The harder it is to guess, the more it counts */
+const EV={b:.5,sort:.5,g:1,vm:1,vn:1,e:1.5,o:2,vc:2,w:2,t:2,vt:2,vx:2},WROTE={w:1,t:1,vt:1,vx:1};
+const evid=id=>{const k=S.kp[id];return!k?0:k.e!=null?k.e:k.b>=2?3:k.o>k.x?1:0};
+const proved=id=>evid(id)>=(V[id]?2:3)||box(id)>=3;
+const share=(a,f)=>a.length?a.filter(f).length/a.length:0;
 const box=id=>(S.kp[id]||{b:0}).b;
 const idsOf=(u,l)=>[...D.kps,...D.vocab].filter(k=>l?k.l===l:k.u===u).map(k=>k.id);
-const pct=ids=>Math.round(100*ids.reduce((a,i)=>a+Math.min(3,box(i)),0)/(3*ids.length));
+const lvl=i=>box(i)>=3?1:proved(i)?(box(i)===2?.8:.6):evid(i)>0||box(i)===2?.3:S.kp[i]&&S.kp[i].o?.1:0;
+const pct=ids=>Math.round(100*ids.reduce((a,i)=>a+lvl(i),0)/ids.length);
 const isDue=i=>{const k=S.kp[i];return+(!!k&&k.b>0&&k.d<=day())};
 const due=()=>{const t=day();return Object.keys(S.kp).filter(i=>S.kp[i].b>0&&S.kp[i].d<=t&&(V[i]||KP[i]))};
 const CAP=48,late=()=>{const t=Date.now(),z=i=>{const k=S.kp[i];return(t-new Date(k.d+'T00:00'))/864e5/GAP[k.b]};return shuf(due()).sort((a,b)=>z(b)-z(a))};
@@ -106,7 +112,7 @@ function facts(arg){const f=inn(arg),fill=(s,x)=>glue(s.replace('___',x));const 
   gi(i=>f(i)&&i.t==='g'&&i.s.split('___').length===2).forEach(i=>{const r=Math.random()<.5;a.push({i,s:fill(i.s,r?i.o[0]:i.o[1]),r:r?1:0,y:r?i.y:fill(i.s,i.o[0])})});
   gi(i=>f(i)&&i.t==='e'&&!/nothing/.test(i.o[0])).forEach(i=>{const r=Math.random()<.5;a.push({i,s:glue(i.s.replace(/\[(.+?)\]/,r?i.o[0]:'$1')),r:r?1:0,y:r?i.y:glue(i.s.replace(/\[.+?\]/,i.o[0]))})});
   return shuf(a).map(x=>({k:'b',i:x.i,kp:x.i.k,s:x.s,r:x.r,y:x.y}))}
-const batch=(l,n)=>{const w=D.vocab.filter(v=>v.l===l),z=Math.ceil(w.length/3);return w.slice(n*z,(n+1)*z)};
+const batch=(l,n)=>{if(!/[AB]$/.test(l)){const w=shuf(D.vocab.filter(v=>v.u===+l));return w.sort((x,y)=>proved(x.id)-proved(y.id)).slice(0,n===9?10:14)}const w=D.vocab.filter(v=>v.l===l),z=Math.ceil(w.length/3);return w.slice(n*z,(n+1)*z)};
 const chunk=(a,n)=>a.reduce((o,x,i)=>{i%n?o[o.length-1].push(x):o.push([x]);return o},[]);
 /* ---------- rounds ---------- */
 const R={
@@ -124,7 +130,7 @@ const R={
  cipher:{t:'Crack the word',d:'Rebuild each word from its pieces.',m:5,make:a=>{const[l,n]=a.split(':');return shuf(batch(l,+n)).slice(0,14).map(v=>vc(v,'vc'))}},
  ears:{t:'Name that sound',d:'Sound on. What do you hear?',m:4,make:()=>shuf(WS).sort((x,y)=>box(x.id)-box(y.id)).slice(0,14).map(v=>vc(v,'vn'))},
  bets:{t:'Place your bets',d:'How sure are you? Bet before you see the answers.',m:5,make:a=>{const vs=shuf(D.vocab.filter(v=>inn(a)(v)&&box(v.id)>0)).sort((x,y)=>isDue(y.id)-isDue(x.id)||box(x.id)-box(y.id)).slice(0,6);const v2=vs.length<6?pick(D.vocab.filter(inn(a)),6):vs;return spread([...v2.map(v=>vc(v,'vm')),...fewest(gi(i=>inn(a)(i)&&i.t==='g'),5).map(it)])},o:{bet:1}},
- sprint:{t:'From memory',d:'Definitions in, words out. All typed.',m:7,make:a=>shuf(D.vocab.filter(v=>inn(a)(v)&&box(v.id)>0)).sort((x,y)=>isDue(y.id)-isDue(x.id)||box(x.id)-box(y.id)).slice(0,18).map((v,i)=>vc(v,i%3===2?'vx':'vt'))},
+ sprint:{t:'From memory',d:'Definitions in, words out. All typed.',m:7,make:a=>{const w=shuf(D.vocab.filter(inn(a))),seen=w.filter(v=>box(v.id)>0).sort((x,y)=>isDue(y.id)-isDue(x.id)||proved(x.id)-proved(y.id)||box(x.id)-box(y.id));return[...seen,...w.filter(v=>box(v.id)<=0)].slice(0,18).map((v,i)=>vc(v,i%3===2?'vx':'vt'))}},
  review:{t:'Old cases',d:'What you’re about to forget, just in time.',m:9,make:()=>{const d=late().slice(0,CAP);return spread(d.map(i=>V[i]?vcard(V[i]):gcard(i)))}},
  weak:{t:'Weak spots',d:'The words and rules that escape you most.',m:9,make:a=>{const ids=idsOf(+a).filter(i=>S.kp[i]).sort((x,y)=>(S.kp[y].x-S.kp[y].o*.4-S.kp[y].b)-(S.kp[x].x-S.kp[x].o*.4-S.kp[x].b)).slice(0,24);return spread(ids.map(i=>V[i]?vcard(V[i],1):gcard(i)))}},
  write:{t:'Your turn to write',d:'Use the language to say something of your own.',m:10,make:a=>{const[l,n]=a.split(':');return[{k:'write',l,n:+n}]}},
@@ -139,6 +145,13 @@ function plan(u,d){const A=u+'A',B=u+'B',f=['field',u+':'+(d-1)];
  5:[['review',''],['trans',A],['meet',A+':2'],['bets',''+u],['meet',B+':2'],['write',A+':0'],f],
  6:[['review',''],['trans',B],['blitz',''+u],['sprint',''+u],['boss',''+u],f],
  7:u===5?[['review',''],['weak','5'],['cipher',B+':2'],['fin',''],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]:[['review',''],['weak',''+u],['cipher',B+':2'],['write',B+':0'],['build',''+u],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]})[d].map(([t,a],i)=>({key:`${u}.${d}.${i}`,t,a}))}
+function shown(r){const L=/[AB]$/.test(r.a)?[r.a]:r.a?[r.a+'A',r.a+'B']:[],g=L.flatMap(l=>D.kps.filter(k=>k.l===l).map(k=>k.id)),w=L.flatMap(l=>D.vocab.filter(v=>v.l===l).map(v=>v.id));
+ switch(r.t){case'meet':case'pairs':case'cipher':{const[l,n]=r.a.split(':');return share(batch(l,+n).map(v=>v.id),proved)>=.8}
+ case'rules':case'gaps':case'sort':case'blitz':case'red':case'build':return share(g,proved)>=.8;
+ case'trans':return share(g,i=>proved(i)&&S.kp[i].w)>=.8;case'ears':return share(WS.map(v=>v.id),proved)>=.8;
+ case'bets':return share(g,proved)>=.8&&share(w,proved)>=.8;case'sprint':return share(w,i=>proved(i)&&S.kp[i].w)>=.8}return false}
+function credit(){const out=[];for(const u of D.units)for(let d=1;d<=7;d++)for(const r of plan(u.n,d))if(!S.done[r.key]&&shown(r)){S.done[r.key]=2;out.push(Object.assign({u:u.n,d},r))}return out}
+const unitProved=u=>S.letters.includes(u)&&share(idsOf(u),proved)>=.8;
 const mins=r=>r.t==='field'?U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][2]:r.t==='review'?Math.max(1,Math.round(Math.min(CAP,due().length)/4.5)):R[r.t].m;
 const isDone=r=>S.done[r.key]||(r.t==='boss'&&S.letters.includes(+r.a))||(r.t==='review'&&!due().length&&'empty');
 /* ---------- views ---------- */
@@ -147,7 +160,7 @@ function tabs(){$('#tabs').innerHTML=[['today','Today'],['case','Case file'],['i
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;draw();scrollTo(0,0)}};
 function draw(){document.body.dataset.u=S.view;tabs();({today:vToday,case:vCase,index:vIndex,progress:vProg,help:vHelp})[tab]()}
 const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-function vToday(){const u=S.view,un=U(u),cur=u===S.unit,ids=idsOf(u),solid=ids.filter(i=>box(i)>=3).length,m=today();
+function vToday(){const u=S.view,un=U(u),cur=u===S.unit,ids=idsOf(u),solid=ids.filter(i=>box(i)>=3).length,prov=ids.filter(proved).length,m=today();
  const over=S.unit>5,p=cur&&!over?plan(u,S.day):null,next=p&&p.find(r=>!isDone(r)),left=p?p.filter(r=>!isDone(r)).length:0;
  const ios=/iPhone|iPad/.test(navigator.userAgent)&&!standalone();
  $('#view').innerHTML=`<div class="top"><h1>The Last Word</h1><span>${rank()}, ${S.pts} pts</span></div>
@@ -156,16 +169,18 @@ function vToday(){const u=S.view,un=U(u),cur=u===S.unit,ids=idsOf(u),solid=ids.f
  <section class="leaf"><h2>${['one','two','three','four','five'][u-1]}</h2><p class="pos">unit, noun</p>
  <ol class="senses"><li><b>1</b>${esc(un.name)}</li>
  <li><b>2</b>${cur&&!over?`day ${S.day} of 7`:S.letters.includes(u)?'solved':u>S.unit?'still locked':'open again'}</li>
- <li><b>3</b>${solid} of ${ids.length} words and rules mastered</li></ol>
+ <li><b>3</b>${prov} of ${ids.length} words and rules proved, ${solid} mastered</li></ol>
  <div class="thumbs">${D.units.map(x=>`<button data-u="${x.n}" data-go="${x.n}" aria-label="Unit ${x.n}" aria-pressed="${x.n===u}" class="${S.letters.includes(x.n)?'won':''}">${x.n}</button>`).join('')}</div></section>
  <p class="note" style="margin:14px 0 6px">${m} of 60 minutes today</p><div class="bar"><i style="width:${Math.min(100,m/.6)}%"></i></div>
+ ${un.lessons.map(l=>{const q=pct([...D.kps,...D.vocab].filter(k=>k.l===l.id).map(k=>k.id));return`<div class="row" style="border:0;padding:12px 0 0"><span class="note">${l.id} ${esc(l.name)}</span><span class="note">${q} %</span><div class="bar"><i style="width:${q}%"></i></div></div>`}).join('')}
+ ${cur&&!over&&unitProved(u)&&u<5?`<div class="box"><p><strong>You’ve proved Unit ${u}.</strong> You won the interrogation and know at least 80 % of it. You can go on now; its words will still come back in “Old cases”.${un.lessons.some(l=>!S.clues.includes(l.id))?' You haven’t read all its story: it stays under “Free play”.':''}</p><button class="btn" style="margin-top:12px" data-act="jump">Go to Unit ${u+1}</button></div>`:''}
  ${p?`<h2 class="h">${S.last===day()&&!p.some(r=>S.done[r.key])?'Tomorrow’s plan':'Today’s plan'}</h2>${S.last===day()&&!p.some(r=>S.done[r.key])?'<p class="note" style="margin-bottom:8px">You’ve finished a day today. Sleep helps your memory more than another round, but the door is open.</p>':''}
- <ol class="plan">${p.map(r=>`<li class="${isDone(r)?'done':r===next?'now':''}"><button data-round="${r.key}"><span class="tick">${isDone(r)?'✓':''}</span><span><strong>${title(r)}</strong><small>${desc(r)}</small></span><span class="m">${isDone(r)==='empty'?'nothing due':mins(r)+' min'}</span></button></li>`).join('')}</ol>
+ <ol class="plan">${p.map(r=>`<li class="${isDone(r)?'done':r===next?'now':''}"><button data-round="${r.key}"><span class="tick">${isDone(r)?'✓':''}</span><span><strong>${title(r)}</strong><small>${desc(r)}</small></span><span class="m">${isDone(r)==='empty'?'nothing due':S.done[r.key]===2?'proved':mins(r)+' min'}</span></button></li>`).join('')}</ol>
  <div class="sticky">${next?`<button class="btn" data-round="${next.key}">Start: ${title(next)}</button>`:`<button class="btn" data-close>Close day ${S.day}</button>`}</div>
  ${next&&left<=3&&(S.day!==7||S.letters.includes(S.unit))?`<button class="link" data-close>Close the day without the last ${left===1?'round':left+' rounds'}</button>`:''}`:
  over&&u===5?`<h2 class="h">All five units are done</h2><p>Keep your memory alive: open the app every few days and clear your old cases.</p><button class="btn" style="margin-top:14px" data-free="review">Old cases (${due().length} due)</button>`:
  u>S.unit?`<h2 class="h">Locked</h2><p>Beat ${esc(U(u-1).suspect.name)} in the Unit ${u-1} interrogation to open this unit. If you already know the material, take the interrogation early.</p>`:''}
- ${u<=S.unit||over?`<h2 class="h">Free play</h2><p class="note">Fancy a change? Pick a game from this unit.</p><div class="chips">${[...(u===4?[['ears','Name that sound']]:[]),['blitz','Beat the clock'],['bets','Place your bets'],['sprint','From memory'],['trans','Say it another way'],['red','Red pencil'],['build','Rebuild it'],['weak','Weak spots'],['review','Old cases'],['boss','Interrogation']].map(([k,n])=>`<button data-free="${k}">${n}</button>`).join('')}</div>`:''}
+ ${u<=S.unit||over?`<h2 class="h">Free play</h2><p class="note">Pick any game from this unit. What you prove here also completes your lessons.</p><div class="chips">${[...(u===4?[['ears','Name that sound']]:[]),['meet','New words'],['cipher','Crack the word'],['pairs','Pair them up'],['blitz','Beat the clock'],['bets','Place your bets'],['sprint','From memory'],['trans','Say it another way'],['red','Red pencil'],['build','Rebuild it'],['weak','Weak spots'],['review','Old cases'],...un.lessons.filter(l=>!S.clues.includes(l.id)).map(l=>['scene:'+l.id,'Story '+l.id]),['boss','Interrogation']].map(([k,n])=>`<button data-free="${k}">${n}</button>`).join('')}</div>`:''}
  <button class="link" data-help>How it works</button>`}
 const title=r=>r.t==='field'?U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][0]:r.t==='boss'?'Interrogation: '+U(+r.a).suspect.name.replace('Dr ',''):r.t==='rules'?'The rules: '+LES[r.a].gram.split(':')[0]:r.t==='scene'?LES[r.a].scene.title:R[r.t].t;
 const desc=r=>r.t==='field'?'Away from the phone: '+U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][1]:r.t==='scene'?'Read the story, find the clue.':R[r.t].d;
@@ -173,7 +188,7 @@ $('#view').onclick=e=>{const q=s=>e.target.closest(s);let b;
  if(b=q('[data-go]')){S.view=+b.dataset.go;draw()}
  else if(b=q('[data-round]')){const r=plan(S.unit,S.day).find(x=>x.key===b.dataset.round);if(r.t==='review'&&!due().length)return toast('Nothing to review yet. Come back tomorrow.');play(r)}
  else if(q('[data-close]'))closeDay();
- else if(b=q('[data-free]')){const t=b.dataset.free;let c=R[t].make(''+S.view);if(!c.length)return toast(t==='review'?'Nothing is due today.':'Learn a few words from this unit first.');play({key:'free',t,a:t==='review'?'':''+S.view})}
+ else if(b=q('[data-free]')){const[t,les]=b.dataset.free.split(':');const a=les?les:t==='review'?'':S.view+({meet:':0',cipher:':0',pairs:':9'}[t]||'');if(!R[t].make(a).length)return toast(t==='review'?'Nothing is due today.':'Learn a few words from this unit first.');play({key:'free',t,a})}
  else if(q('[data-help]')){tab='help';draw();scrollTo(0,0)}
  else if(b=q('[data-act]'))act[b.dataset.act](b)};
 function closeDay(){S.last=day();if(S.day===7&&!S.letters.includes(S.unit)){toast('Beat the suspect to open the next unit. There’s no limit to your attempts.');return}
@@ -186,7 +201,7 @@ function vCase(){const L=S.letters,all=L.length===5;
  <h2 class="h">The note on the desk</h2><div class="typed">It is with regret that I resign. One cannot edit for ever. Never again shall I open a dictionary. I have had my desk cleared; do not look for me.<br>A.</div>
  <h2 class="h">Clues</h2>${S.clues.length?D.units.flatMap(u=>u.lessons).filter(l=>S.clues.includes(l.id)).map(l=>`<div class="clue"><b>${l.id}</b> ${esc(l.scene.clue)}</div>`).join(''):'<p class="note">None yet. Read the first scene in today’s plan.</p>'}
  <h2 class="h">Suspects</h2>${D.units.map(u=>`<div class="row" data-u="${u.n}"><span><strong>${esc(u.suspect.name)}</strong><br><span class="note">${esc(u.suspect.role)}</span></span><span class="note">${L.includes(u.n)?'questioned':u.n<=S.unit?'waiting':'not yet'}</span></div>`).join('')}`}
-const LV=['new','seen once','learning','mastered','mastered','mastered'];
+const LV=id=>box(id)>=3?'mastered':proved(id)?'proved':S.kp[id]?'learning':'new';
 function vIndex(){const q=forms(filt.q)[0],has=x=>!q||x.toLowerCase().replace(/’/g,"'").includes(q);
  const words=D.vocab.filter(v=>(!filt.u||v.u===filt.u)&&(has(v.t)||has(v.d))).sort((a,b)=>a.t.toLowerCase()<b.t.toLowerCase()?-1:1);
  const rules=D.units.flatMap(u=>u.lessons).filter(l=>!filt.u||l.u===filt.u).flatMap(l=>l.rules.map(r=>[l,r])).filter(([l,r])=>has(r.h)||has(r.p)||has(l.gram)||has(r.ex.join(' ')));
@@ -194,14 +209,14 @@ function vIndex(){const q=forms(filt.q)[0],has=x=>!q||x.toLowerCase().replace(/�
  $('#view').innerHTML=`<div class="top"><h1>Index</h1><span>${words.length} words, ${rules.length} rules</span></div>
  <input class="search" type="search" placeholder="Search words and rules" value="${esc(filt.q)}" aria-label="Search">
  <div class="chips">${['All units',1,2,3,4,5].map((n,i)=>`<button data-act="fu" data-n="${i}" aria-pressed="${filt.u===i}">${i?'Unit '+n:n}</button>`).join('')}</div>
- ${rules.length&&(filt.q||filt.u)?`<h2 class="h">Grammar</h2>${rules.map(([l,r])=>`<details class="entry"><summary><b class="hw" style="font-size:18px">${esc(r.h)}</b> <span class="lvl">${l.id}, ${LV[box(r.k)]}</span></summary><p>${md(r.p)}</p>${FIG[r.k]?`<figure>${FIG[r.k]}</figure>`:''}${r.ex.map(x=>`<p><i>${esc(x)}</i></p>`).join('')}${r.tip?`<p class="sub">${esc(r.tip)}</p>`:''}</details>`).join('')}<h2 class="h">Vocabulary</h2>`:''}
- ${list.map(v=>`<div class="entry"><span class="lvl">${v.l}, ${LV[box(v.id)]}</span>${pic(v,'side')}<b class="hw">${esc(v.t)}</b>${btns(v)}<p>${esc(v.d)}</p><p><i>${fullEx(v)}</i></p></div>`).join('')||'<p class="note">No matches. Try a shorter word.</p>'}
+ ${rules.length&&(filt.q||filt.u)?`<h2 class="h">Grammar</h2>${rules.map(([l,r])=>`<details class="entry"><summary><b class="hw" style="font-size:18px">${esc(r.h)}</b> <span class="lvl">${l.id}, ${LV(r.k)}</span></summary><p>${md(r.p)}</p>${FIG[r.k]?`<figure>${FIG[r.k]}</figure>`:''}${r.ex.map(x=>`<p><i>${esc(x)}</i></p>`).join('')}${r.tip?`<p class="sub">${esc(r.tip)}</p>`:''}</details>`).join('')}<h2 class="h">Vocabulary</h2>`:''}
+ ${list.map(v=>`<div class="entry"><span class="lvl">${v.l}, ${LV(v.id)}</span>${pic(v,'side')}<b class="hw">${esc(v.t)}</b>${btns(v)}<p>${esc(v.d)}</p><p><i>${fullEx(v)}</i></p></div>`).join('')||'<p class="note">No matches. Try a shorter word.</p>'}
  ${list.length<words.length?'<p class="note" style="margin-top:14px">Search or choose a unit to see the rest.</p>':''}`;
  const s=$('.search');s.oninput=()=>{filt.q=s.value;clearTimeout(vIndex.t);vIndex.t=setTimeout(()=>{const p=s.selectionStart;vIndex();const n=$('.search');n.focus();n.setSelectionRange(p,p)},300)}}
 function vProg(){const d=[...Array(7)].map((_,i)=>addDays(i-6)),mx=Math.max(60,...d.map(x=>(S.mins[x]||0)/60));const tot=Math.round(Object.values(S.mins).reduce((a,b)=>a+b,0)/60);
  const all=D.kps.length+D.vocab.length,sol=Object.values(S.kp).filter(k=>k.b>=3).length;
  $('#view').innerHTML=`<div class="top"><h1>Progress</h1><span>${rank()}</span></div>
- <p><strong>${sol} of ${all}</strong> words and rules mastered. You count something as mastered when you get it right on three different days.</p>
+ <p><strong>${sol} of ${all}</strong> words and rules mastered. Something is proved when you get it right without help from luck, in any game, and mastered when you get it right on three different days.</p>
  <div class="week">${d.map(x=>`<div><i style="height:${((S.mins[x]||0)/60)/mx*66}px"></i>${Math.round((S.mins[x]||0)/60)}<br>${['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(x+'T12:00').getDay()]}</div>`).join('')}</div>
  <p class="note" style="margin-top:8px">Minutes a day. ${Object.keys(S.mins).length} ${Object.keys(S.mins).length===1?'day':'days'} on the case, ${Math.floor(tot/60)} h ${tot%60} min in total.</p>
  ${D.units.map(u=>`<h2 class="h" data-u="${u.n}">Unit ${u.n}: ${esc(u.name)}</h2>${S.pre[u.n]!=null?`<p class="note">Before studying: ${S.pre[u.n]} %. ${S.boss[u.n]?`Best interrogation: ${S.boss[u.n]} %.`:'Interrogation still to come.'}</p>`:''}
@@ -221,13 +236,13 @@ function vHelp(){$('#view').innerHTML=`<div class="top"><h1>How it works</h1></d
  <h2 class="h">Install it on your iPhone</h2><ol><li>Open the link in Safari.</li><li>Tap the Share button.</li><li>Tap “Add to Home Screen”.</li><li>Tap “Add”.</li><li>Open it from the icon. It works offline.</li></ol>
  <h2 class="h">Every day</h2><p>Tap the big button and follow the plan: about 40 minutes of games and 15 to 25 of “Field work”, which you do with the book and without your phone. Every round is a different game. When you finish, tap “Close day”.</p>
  <h2 class="h">Every week</h2><p>Days 1 and 2: first lesson. Days 3 and 4: second lesson. Day 5: transformations and writing. Day 6: interrogation. Day 7: repairing your weak spots. That makes 7 days a unit and 35 days in all. If you miss a day, the plan waits for you. To open the next unit you have to win the interrogation; you can repeat it as often as you like.</p>
- <h2 class="h">What everything means</h2><p><strong>Mastered:</strong> you’ve got it right on three different days. If you get it wrong, it drops a level and comes back the next day.</p><p><strong>Old cases:</strong> spaced revision after 1, 3, 7, 14 and 30 days.</p><p><strong>×2 and ×3:</strong> double points after 3 right answers in a row, triple after 6.</p><p><strong>Red strikethrough and blue text:</strong> your mistake and its correction, as on a printer’s proof.</p><p><strong>sb, sth:</strong> somebody, something. <strong>BrE:</strong> British English.</p><p><strong>Interrogation:</strong> 20 questions and no more than 4 mistakes. If you haven’t consolidated 60 % of the unit yet, the limit drops to 2.</p>
+ <h2 class="h">What everything means</h2><p><strong>Proved:</strong> you’ve answered it well enough, in any game, since your last mistake. Written answers count more than choosing from a list. When you prove 80 % of what a round covers, that round is done, even if you never opened it.</p><p><strong>Mastered:</strong> you’ve got it right on three different days. If you get it wrong, it drops a level and comes back the next day.</p><p><strong>Old cases:</strong> spaced revision after 1, 3, 7, 14 and 30 days.</p><p><strong>×2 and ×3:</strong> double points after 3 right answers in a row, triple after 6.</p><p><strong>Red strikethrough and blue text:</strong> your mistake and its correction, as on a printer’s proof.</p><p><strong>sb, sth:</strong> somebody, something. <strong>BrE:</strong> British English.</p><p><strong>Interrogation:</strong> 20 questions and no more than 4 mistakes. If you haven’t proved 60 % of the unit yet, the limit drops to 2.</p>
  <h2 class="h">If your answer was right too</h2><p>Tap “My answer is also right”. Written answers accept contractions, but not every possible variant.</p>
  <h2 class="h">Your progress</h2><p>It is saved on this phone after every answer. Once you paste your key in Progress, it is also saved by itself in your own private GitHub repository, and any device with the same key carries on where you left off. If two devices were used without a connection, both sets of answers are kept.</p>
  <button class="btn" style="margin-top:20px" data-act="home">Back to Today</button>`}
 function copy(t,ok){const f=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');toast(ok)}catch(e){toast('Couldn’t copy. Select the text and copy it by hand.')}a.remove()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast(ok),f):f()}
 const ASK='Correct these C1 English texts. For each one: list my mistakes with the correction and a one-line reason, then give two more natural or advanced alternatives. Don’t rewrite the whole text.\n\n';
-const act={async now(){const c=await sync();toast(c==='ok'?'Saved online.':CMSG[c])},unkey(){key='';cst='off';try{localStorage.removeItem(KK)}catch(e){}draw();toast('This device no longer saves online.')},cloud(){tab='progress';draw();const h=$('#cloud');h&&h.scrollIntoView()},home(){tab='today';draw();scrollTo(0,0)},fu(b){filt.u=+b.dataset.n;vIndex()},snd(){S.sound=S.sound?0:1;save();vProg()},
+const act={jump(){S.unit++;S.day=1;S.view=S.unit;S.last='';save();sync();draw();scrollTo(0,0);toast('Unit '+S.unit+' is open.')},async now(){const c=await sync();toast(c==='ok'?'Saved online.':CMSG[c])},unkey(){key='';cst='off';try{localStorage.removeItem(KK)}catch(e){}draw();toast('This device no longer saves online.')},cloud(){tab='progress';draw();const h=$('#cloud');h&&h.scrollIntoView()},home(){tab='today';draw();scrollTo(0,0)},fu(b){filt.u=+b.dataset.n;vIndex()},snd(){S.sound=S.sound?0:1;save();vProg()},
  copyall(){copy(ASK+Object.values(S.write).map((w,i)=>`TEXT ${i+1}. Task: ${w.p}\n${w.x}`).join('\n\n'),'Copied. Paste it wherever you want the correction.')},
  async exp(){const n='last-word-'+day()+'.json',b=new Blob([JSON.stringify(S)],{type:'application/json'});try{const f=new File([b],n,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()},
  imp(){$('#file').click()},
@@ -238,7 +253,7 @@ let P=null;const PL=$('#player');
 function play(r){clearInterval(P&&P.tm);const def=R[r.t],o=def.o||{};let cards=def.make(r.a);
  if(!cards.length){toast('Nothing to play here yet: learn a few words first.');if(r.key!=='free'){S.done[r.key]=1;save();draw()}return}
  P={r,def,o,cards,i:0,n:cards.length,ok:0,bad:0,combo:0,best:0,pts:0,miss:[],mark:Date.now(),t0:Date.now(),chips:0,over:0};
- if(o.boss){const u=+r.a,ids=idsOf(u);P.max=ids.filter(i=>box(i)>=2).length/ids.length>=.6?4:2;P.u=u}
+ if(o.boss){const u=+r.a,ids=idsOf(u);P.max=share(ids,i=>proved(i)||box(i)>=2)>=.6?4:2;P.u=u}
  document.body.dataset.u=r.t==='review'||r.t==='fin'?S.view:+(r.a[0])||S.view;PL.hidden=false;PL.dataset.u=document.body.dataset.u;
  if(o.boss)return bossIntro();if(o.clock)return clockIntro();show()}
 function clockTime(){const n=Date.now();let s=(n-P.mark)/1000;P.mark=n;if(s>120)s=120;S.mins[day()]=(S.mins[day()]||0)+s}
@@ -246,7 +261,7 @@ function quit(){clearInterval(P&&P.tm);if(P)clockTime();P=null;PL.hidden=true;PL
 function frame(body,foot,right){const p=P.o.clock?Math.max(0,P.left/P.o.clock):P.i/P.cards.length;
  PL.innerHTML=`<div class="ph"><button class="x" aria-label="Leave this round">×</button><div class="bar"><i style="width:${p*100}%"></i></div><div class="r">${right!=null?right:P.o.boss?`${P.max-P.bad+1} left`:P.o.clock?Math.ceil(P.left)+' s':P.o.bet?P.chips+' pts':P.combo>=6?'×3':P.combo>=3?'×2':''}</div></div><div class="pb">${body}</div>${foot?`<div class="pf">${foot}</div>`:''}`;
  $('.x').onclick=quit}
-function bossIntro(){const s=U(P.u).suspect;frame(`<div class="who"><div class="plate">${U(P.u).suspect.name.replace('Dr ','')[0]}</div><div><b>${esc(s.name)}, ${esc(s.role)}</b><p>${esc(s.intro)}</p></div></div><p class="big">20 questions</p><p style="margin-top:12px">You can make ${P.max} mistakes. One more and the interview is over.</p>${P.max===2?'<p class="note" style="margin-top:10px">You haven’t consolidated 60 % of this unit yet, so the limit is stricter. Coming back later gives you 4.</p>':''}`,'<button class="btn">Begin</button>','');$('.pf .btn').onclick=()=>{P.mark=Date.now();show()}}
+function bossIntro(){const s=U(P.u).suspect;frame(`<div class="who"><div class="plate">${U(P.u).suspect.name.replace('Dr ','')[0]}</div><div><b>${esc(s.name)}, ${esc(s.role)}</b><p>${esc(s.intro)}</p></div></div><p class="big">20 questions</p><p style="margin-top:12px">You can make ${P.max} mistakes. One more and the interview is over.</p>${P.max===2?'<p class="note" style="margin-top:10px">You haven’t proved 60 % of this unit yet, so the limit is stricter. Practise a bit more and you’ll have 4.</p>':''}`,'<button class="btn">Begin</button>','');$('.pf .btn').onclick=()=>{P.mark=Date.now();show()}}
 function clockIntro(){P.left=P.o.clock;frame(`<p class="big">60 seconds</p><p style="margin-top:14px;font-size:19px">Read each sentence and decide: right or wrong? Three in a row double your points. A mistake costs you 3 seconds.</p>`,'<button class="btn">Go</button>','');
  $('.pf .btn').onclick=()=>{P.end=Date.now()+P.o.clock*1000;P.mark=Date.now();P.tm=setInterval(()=>{P.left=(P.end-Date.now())/1000;const b=$('.ph .bar i'),r=$('.ph .r');if(b)b.style.width=Math.max(0,P.left/P.o.clock*100)+'%';if(r)r.textContent=Math.max(0,Math.ceil(P.left))+' s';if(P.left<=0){clearInterval(P.tm);finish()}},200);show()}}
 function show(){if(P.o.boss&&P.bad>P.max)return finish();if(P.i>=P.cards.length)return finish();const c=P.cards[P.i];
@@ -257,8 +272,8 @@ function bet(c){frame(`<p class="ask">How sure are you?</p>${stem(c)}<div class=
 const blank='<span class="gap">&nbsp;</span>';
 const stem=c=>c.v?`${c.k==='vm'&&!P.o.boss&&!P.o.exam&&!P.o.fin&&!P.o.bet?pic(c.v):''}<p class="def">${esc(c.v.d)}</p><p class="eg">${gapEx(c.v)}</p>`:`<p class="q">${esc(c.i.s).replace(/___/g,blank)}</p>`;
 /* result of a card */
-function done(ok,c,info){info=info||{};if(c.i)S.seen[c.i.id]=(S.seen[c.i.id]||0)+1;
- if(c.kp&&!c.again)mark(c.kp,ok);
+function done(ok,c,info){info=info||{};if(c.kp)c.had=evid(c.kp);if(c.i)S.seen[c.i.id]=(S.seen[c.i.id]||0)+1;
+ if(c.kp&&!c.again)mark(c.kp,ok,EV[c.k],WROTE[c.k]);
  if(ok){if(!c.again)P.ok++;P.combo++;P.best=Math.max(P.best,P.combo);const m=P.combo>=6?3:P.combo>=3?2:1;c.won=c.again?2:c.bet||(P.o.boss?15:10)*m;P.pts+=c.won;P.chips+=c.bet||0;snd.ok(P.combo)}
  else{c.combo=P.combo;P.combo=0;snd.bad();if(!c.again){P.bad++;P.miss.push({c,info})}if(c.bet){P.chips-=c.bet}if(!P.o.noretry&&!P.o.exam&&!c.again)P.cards.push(Object.assign({},c,{again:1,bet:0}))}
  if(P.o.clock){if(!ok)P.end-=3000;return next()}
@@ -271,7 +286,7 @@ function sheet(ok,c,info){const s=P.o.boss?U(P.u).suspect:null,line=s?pick(ok?s.
  ${info.why?`<p class="why">${esc(info.why)}</p>`:''}${c.v?`${c.k==='vx'||c.k==='vm'&&!P.o.boss&&!P.o.bet&&!P.o.exam?'':pic(c.v)}<p class="why"><strong>${esc(c.v.t)}</strong> ${btns(c.v)}${c.k==='vx'||c.k==='vn'?'<br>'+esc(c.v.d):''}</p><p class="why"><em>${fullEx(c.v)}</em></p>`:''}
  <button class="btn">Continue</button>${!ok&&info.typed?'<button class="link">My answer is also right</button>':''}</div>`;
  PL.append(d);if(c.v&&c.v.snd&&c.k!=='vn'&&S.sound&&!P.o.boss)setTimeout(()=>hear(c.v.snd),350);d.querySelector('.btn').onclick=next;setTimeout(()=>{const b=d.querySelector('.btn');b&&b.focus({preventScroll:true})},60);
- const l=d.querySelector('.link');if(l)l.onclick=()=>{S.over++;P.over++;if(!c.again){P.bad--;P.ok++;P.miss.pop();const j=P.cards.length-1;if(P.cards[j].again&&P.cards[j].kp===c.kp&&!P.o.noretry)P.cards.pop();const k=S.kp[c.kp];if(k){k.x--;k.o++;k.b=Math.max(1,k.b)}}if(c.bet)P.chips+=2*c.bet;P.pts+=c.bet||10;P.combo=(c.combo||0)+1;next()}}
+ const l=d.querySelector('.link');if(l)l.onclick=()=>{S.over++;P.over++;if(!c.again){P.bad--;P.ok++;P.miss.pop();const j=P.cards.length-1;if(P.cards[j].again&&P.cards[j].kp===c.kp&&!P.o.noretry)P.cards.pop();const k=S.kp[c.kp];if(k){k.x--;k.o++;k.b=Math.max(1,k.b);k.e=(c.had||0)+2;k.w=1}}if(c.bet)P.chips+=2*c.bet;P.pts+=c.bet||10;P.combo=(c.combo||0)+1;next()}}
 function choice(opts,right,cb,cls){const el=$('.opts');el.onclick=e=>{const b=e.target.closest('.opt');if(!b||el.dataset.x)return;el.dataset.x=1;const ok=b.dataset.v===right;[...el.children].forEach(x=>{x.disabled=true;if(x.dataset.v===right)x.classList.add('good')});if(!ok)b.classList.add('wrong');cb(ok,b.dataset.v)}}
 const optHTML=(a,two)=>`<div class="opts ${two?'two':''}">${a.map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
 function typed(c,ask,body,answers,right,soft,hint,why){let tries=0;
@@ -337,11 +352,11 @@ function finish(){clearInterval(P.tm);clockTime();const p=P,o=p.o,tot=p.ok+p.bad
  if(o.boss){const s=U(p.u).suspect,win=p.bad<=p.max&&p.i>=p.cards.length;S.boss[p.u]=Math.max(S.boss[p.u]||0,Math.round(100*p.ok/p.cards.length));complete=win;big=p.ok+' / '+p.cards.length;head=win?'“'+s.win+'”':'“'+s.lose+'”';
   if(win){snd.win();if(!S.letters.includes(p.u)){S.letters.push(p.u);p.pts+=300;S.pts+=300}extra=`<div class="letters"><div class="lt on reveal">${U(p.u).letter}</div></div>${S.letters.length===5?'You have all five letters. Open the case file.':'A letter for your case file.'}`}else extra='Go through your mistakes below, play “Weak spots” and try again today or tomorrow.'}
  if(o.fin){const w={};p.miss.forEach(m=>{const l=m.c.i?m.c.i.l+' '+LES[m.c.i.l].gram:m.c.v.l+' vocabulary';w[l]=(w[l]||0)+1});S.fin={p:pc,d:day(),weak:Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])};head=pc>=80?'You’ve mastered five units':'You’re close';extra=S.fin.weak.length?'Weakest: '+S.fin.weak.join('; '):''}
- if(p.r.key!=='free'&&complete)S.done[p.r.key]=1;save();sync();if(!o.boss&&pc>=75)snd.win();
+ if(p.r.key!=='free'&&complete)S.done[p.r.key]=1;const got=credit().filter(x=>x.u===S.unit&&x.d>=S.day||x.u===S.unit+1);save();sync();if(!o.boss&&pc>=75)snd.win();
  const nx=p.r.key!=='free'&&S.unit<=5?plan(S.unit,S.day).find(r=>!isDone(r)):null;const solo=['scene','write','field'].includes(p.r.t);
  P={r:p.r,def:p.def,o:{},cards:[1],i:1,combo:0,mark:Date.now()};
  frame(`${solo?`<p class="big">${p.r.t==='scene'?'Clue filed':'Done'}</p>`:`<div class="score">${big}</div><p class="big" style="font-size:25px;margin-top:8px">${esc(head)}</p>`}
- <p class="note" style="margin-top:10px">${p.pts>=0?'+':''}${p.pts} points${p.best>2?`, longest run ${p.best}`:''}${p.over?`, ${p.over} counted by you`:''}</p>${extra?`<div style="margin-top:12px">${extra}</div>`:''}
+ <p class="note" style="margin-top:10px">${p.pts>=0?'+':''}${p.pts} points${p.best>2?`, longest run ${p.best}`:''}${p.over?`, ${p.over} counted by you`:''}</p>${extra?`<div style="margin-top:12px">${extra}</div>`:''}${got.length?`<div class="box"><p><strong>You’ve also proved ${got.length===1?'this round':'these rounds'}:</strong></p><ul style="margin:6px 0 0;padding-left:20px">${got.slice(0,8).map(x=>`<li>${title(x)}${/^\d[AB]/.test(x.a)?' '+x.a.slice(0,2):''} <span class="note">(day ${x.d}${x.u!==S.unit?', Unit '+x.u:''})</span></li>`).join('')}</ul></div>`:''}
  ${p.miss.length?`<h2 class="h">To look at again</h2>${p.miss.map(m=>m.c.v?`<div class="entry">${pic(m.c.v,'side')}<b class="hw">${esc(m.c.v.t)}</b><p>${esc(m.c.v.d)}</p><p><i>${fullEx(m.c.v)}</i></p></div>`:`<div class="entry"><p>${esc(m.c.txt||m.c.w||(m.c.i&&m.c.i.t!=='e'&&m.c.i.t!=='o'?(m.c.i.p?m.c.i.p+' ':'')+m.c.i.s:'')||'')}</p>${m.info.right?`<p><b class="hw" style="font-size:18px">${esc(m.info.right)}</b></p>`:''}<p class="sub">${esc(m.info.why||'')}</p></div>`).join('')}`:''}`,
  `${nx?`<button class="btn">Next: ${title(nx)}</button>`:''}<button class="btn ${nx?'ghost':''}" data-q>${nx?'Take a break':'Back'}</button>`,'');
  $('[data-q]').onclick=quit;if(nx)$('.pf .btn').onclick=()=>play(nx)}
@@ -361,10 +376,10 @@ function epilogue(){mini();const T=['Constance Vail looks at the stick in her ha
  frame(`<div class="scene"><p class="big" style="margin:0">Up in the tower</p>${T.map(p=>`<p>${md(p)}</p>`).join('')}<div class="box"><p style="margin:0"><strong>truth</strong> <em>noun</em>. What is left when you have checked every word.</p></div></div>`,'<button class="btn">Close the case</button>','');$('.pf .btn').onclick=quit}
 /* ---------- start ---------- */
 if(window.visualViewport){const vv=visualViewport,fit=()=>{PL.style.height=vv.height+'px';PL.style.top=vv.offsetTop+'px'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
-if(!S.view||S.view>5)S.view=Math.min(5,S.unit);draw();
+if(!S.view||S.view>5)S.view=Math.min(5,S.unit);credit();draw();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.mark)clockTime();save();sync()}else{if(P)P.mark=Date.now();else draw();sync()}});
 window.addEventListener('online',()=>sync());sync();
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!P)location.reload()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-window.__lw={get S(){return S},set S(x){S=x;save();draw()},R,plan,play,check,vAns,fits,term,facts,distract,get P(){return P},join,sync,due,isDone,C,D};
+window.__lw={get S(){return S},set S(x){S=x;save();draw()},R,plan,play,check,vAns,fits,term,facts,proved,credit,evid,unitProved,pct,idsOf,distract,get P(){return P},join,sync,due,isDone,C,D};
 })();
