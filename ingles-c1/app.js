@@ -389,7 +389,7 @@ function tileGame(c,ask,body,tiles,need,test,right,why,cls){let sel=[];frame(`<p
  tl.onclick=e=>{const b=e.target.closest('.tile');if(b&&sel.length<need){sel.push(+b.dataset.j);snd.tick();upd()}};sl.onclick=e=>{const b=e.target.closest('.tile');if(b){sel=sel.filter(j=>j!==+b.dataset.j);upd()}};
  bt.onclick=()=>{const a=sel.map(j=>tiles.find(t=>t.j===j).t),ok=test(a);[tl,sl].forEach(x=>x.onclick=null);done(ok,c,{given:ok?'':a.join(cls?'':' '),right,why})}}
 /* ---------- the class: a key for each person, who is online and the rankings (Firebase, over plain requests) ---------- */
-const FB=/*FB*/null/*FB*/,CK='lastword.class',AV=['owl','cat','rabbit','lion','frog','turtle','fish','pig','snake','unicorn','dragon','see-no-evil-monkey','honeybee','mouse','baby-chick','snail','spider','lady-beetle'];
+const FB={"key": "AIzaSyB6yEgQB1YhZAz6U6d-7BfYBhFKOgpEY6g", "db": "https://the-last-word-1c333-default-rtdb.europe-west1.firebasedatabase.app", "auth": "https://identitytoolkit.googleapis.com/v1", "tok": "https://securetoken.googleapis.com/v1"},CK='lastword.class',AV=['owl','cat','rabbit','lion','frog','turtle','fish','pig','snake','unicorn','dragon','see-no-evil-monkey','honeybee','mouse','baby-chick','snail','spider','lady-beetle'];
 let me=null,tok='',tokT=0,tokP=null,ppl={},seen={},cls=null,off=0,es=[],esN=0,cbusy=0,cstat='off',cAt='',roll=null,cat='p';
 try{me=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
 const online=()=>!!(FB&&me),keepMe=()=>{try{me?localStorage.setItem(CK,JSON.stringify(me)):localStorage.removeItem(CK)}catch(e){}};
@@ -530,7 +530,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.ma
 window.addEventListener('online',()=>{both();beat();listen()});both();beat();setInterval(beat,45000);setInterval(fillClass,30000);
 /* updates by itself: looks for a new version on opening, on coming back, on reconnecting and every half hour; never cuts a round short */
 let REG=null,fresher=0,looked=0;
-const VER='58f5e3',swap=()=>{if(!fresher||P)return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
+const VER='06ec5e',swap=()=>{if(!fresher||P)return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
 function look(force){if(!REG||!force&&Date.now()-looked<60000)return Promise.resolve();looked=Date.now();return REG.update().catch(()=>{})}
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{REG=r;looked=Date.now();return r.update()}).catch(()=>{});
