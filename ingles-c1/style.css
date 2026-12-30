@@ -234,3 +234,5 @@ figure text{font:500 14.5px var(--sans);fill:var(--ink)}figure text.b{font-weigh
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}
 .halt .big{margin-bottom:4px}
 .people li>span:not(.val):not(.note){flex:1 1 90px}
+.faces svg{pointer-events:none}.faces input:checked+span{border-width:3px}#chg{scroll-margin-top:14px}
+#wrong{margin-top:12px}
