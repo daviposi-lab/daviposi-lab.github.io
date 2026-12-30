@@ -1,4 +1,4 @@
-Tipografías incluidas: Piazzolla y Hanken Grotesk, con licencia SIL Open Font License 1.1.
+Fonts included: Piazzolla and Hanken Grotesk, under the SIL Open Font License 1.1.
 
 Copyright 2018 The Piazzolla Project Authors (https://github.com/huertatipografica/piazzolla)
 

@@ -71,7 +71,7 @@ button{cursor:pointer;touch-action:manipulation}
 .entry{padding:12px 0;border-top:1px solid var(--line);font:400 18px/1.42 var(--serif)}
 .entry b.hw{font-weight:800;color:var(--cloth);font-size:20px}
 .entry i{color:var(--soft)}
-.entry .es{font:400 15.5px/1.4 var(--sans);color:var(--soft)}
+.entry .sub{font:400 15.5px/1.4 var(--sans);color:var(--soft)}
 .lvl{float:right;font:500 14px/1.7 var(--sans);color:var(--soft)}
 .say{border:0;background:var(--tint);border-radius:14px;padding:3px 11px;font:560 14.5px/1.5 var(--sans);margin-left:6px;vertical-align:2px}
 /* progress */
