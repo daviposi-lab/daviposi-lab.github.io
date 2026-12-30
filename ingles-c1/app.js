@@ -100,9 +100,9 @@ function plan(u,d){const A=u+'A',B=u+'B',f=['field',u+':'+(d-1)];
  2:[['review',''],['meet',A+':0'],['pairs',A+':0'],['blitz',A],['meet',A+':1'],['cipher',A+':1'],['red',A],f],
  3:[['review',''],['scene',B],['rules',B],['build',B],['gaps',B],['sort',B],f],
  4:[['review',''],['meet',B+':0'],['pairs',B+':0'],['blitz',B],['meet',B+':1'],['cipher',B+':1'],['red',B],f],
- 5:[['review',''],['trans',A],['meet',A+':2'],['pairs',A+':2'],['bets',''+u],['meet',B+':2'],['write',A+':0'],f],
+ 5:[['review',''],['trans',A],['meet',A+':2'],['bets',''+u],['meet',B+':2'],['write',A+':0'],f],
  6:[['review',''],['trans',B],['blitz',''+u],['sprint',''+u],['boss',''+u],f],
- 7:[['review',''],['weak',''+u],['red',''+u],['bets',''+u],['cipher',B+':2'],['write',B+':0'],u===5?['fin','']:['build',''+u],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]})[d].map(([t,a],i)=>({key:`${u}.${d}.${i}`,t,a}))}
+ 7:u===5?[['review',''],['weak','5'],['cipher',B+':2'],['fin',''],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]:[['review',''],['weak',''+u],['cipher',B+':2'],['write',B+':0'],['build',''+u],f,...(S.letters.includes(u)?[]:[['boss',''+u]])]})[d].map(([t,a],i)=>({key:`${u}.${d}.${i}`,t,a}))}
 const mins=r=>r.t==='field'?U(+r.a.split(':')[0]).field[+r.a.split(':')[1]][2]:r.t==='review'?Math.max(1,Math.round(Math.min(CAP,due().length)/4.5)):R[r.t].m;
 const isDone=r=>S.done[r.key]||(r.t==='boss'&&S.letters.includes(+r.a))||(r.t==='review'&&!due().length&&'empty');
 /* ---------- views ---------- */
