@@ -649,7 +649,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P&&P.ma
 window.addEventListener('online',()=>{both();beat();listen()});both();beat();setInterval(()=>{beat();if(online()&&!P&&!document.hidden&&cstat==='ok'&&(tab==='class'||tab==='today'))quest().catch(()=>{})},45000);setInterval(fillClass,30000);
 /* updates by itself: looks for a new version on opening, on coming back, on reconnecting and every half hour; never cuts a round short */
 let REG=null,fresher=0,looked=0;
-const VER='8664e1',swap=()=>{if(!fresher||P||typing())return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
+const VER='fcdf45',swap=()=>{if(!fresher||P||typing())return;try{sessionStorage.setItem('lastword.new','1')}catch(e){}save();location.reload()};
 function look(force){if(!REG||!force&&Date.now()-looked<60000)return Promise.resolve();looked=Date.now();return REG.update().catch(()=>{})}
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{REG=r;looked=Date.now();return r.update()}).catch(()=>{});

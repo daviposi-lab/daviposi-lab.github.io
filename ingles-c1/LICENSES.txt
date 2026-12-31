@@ -191,7 +191,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Drawings: Fluent Emoji by Microsoft, MIT licence. https://github.com/microsoft/fluentui-emoji
-Sounds: public domain (CC0) recordings. Clips from Freesound collected in ESC-50 (by Freesound users listed in its LICENSE file) and sound packs by rubberduck, Kenney, BB, Motion Monkey and Warfork. Whisper, mumble and stammer use the public domain voice “cori” (LibriVox); hum and whistle were synthesised for this app.
+Sounds: public domain (CC0) recordings. Clips from Freesound collected in ESC-50 (by Freesound users listed in its LICENSE file) and sound packs by rubberduck, Kenney, BB, Motion Monkey and Warfork. Whisper, mumble and stammer use the public domain voice “cori” (LibriVox); the hum was built for this app from a synthetic voice (Kokoro, Apache 2.0) and the whistle was synthesised for it.
 
 ------ Fluent Emoji
 MIT License. Copyright (c) Microsoft Corporation.
