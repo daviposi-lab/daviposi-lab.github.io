@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Tus impuestos, con calma</title>
+<meta name="description" content="Una pregunta cada vez, y al final tu plan con fechas y enlaces oficiales.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffb58a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Impuestos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Lexend";font-weight:500;font-display:swap;src:url(fonts/lexend-500.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:700;font-display:swap;src:url(fonts/lexend-700.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13173a);--ink:light-dark(#1b1f4b,#f1f0ff);--soft:light-dark(#4b5080,#c3c6ee);--tint:light-dark(#eceeff,#222859);--blue:light-dark(#3443ad,#aab4ff);--on:light-dark(#fff,#13173a);--hot:light-dark(#b93a1c,#ff9d80);--line:light-dark(#c5caf0,#454d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,legend,button,.btn,summary{font-family:Lexend,Verdana,sans-serif}
+h1,h2,h3,p{margin:0}h2,legend{font-size:clamp(26px,5vw,34px);line-height:1.15;font-weight:700;text-wrap:balance}h3{font-size:22px;line-height:1.25}
+h1:focus,h2:focus,legend:focus{outline:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+header{position:relative;height:clamp(230px,37vh,360px);overflow:hidden;background:#ffc79f}
+header svg{position:absolute;inset:0;width:100%;height:100%}
+header div{position:relative;max-width:860px;margin:auto;padding:22px 20px;color:#241f52}
+h1{font-size:clamp(32px,7vw,50px);line-height:1.05;max-width:11em}
+header p{margin-top:8px;max-width:24em}
+.fl g{transform:scaleY(.3);transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s}.fl .on{transform:none}
+.fl .pt{opacity:0;transition:opacity .9s .3s}.fl .on .pt{opacity:1}
+main{max-width:860px;margin:auto;padding:28px 20px 60px}
+main>section{display:grid;gap:22px}
+fieldset{border:0;margin:0;padding:0}legend{padding:0}
+.hint{color:var(--soft);margin:10px 0 18px;max-width:38em}
+.opt{display:flex;gap:14px;align-items:center;min-height:58px;padding:12px 16px;margin-bottom:10px;border:2px solid var(--line);border-radius:16px;cursor:pointer}
+.opt:has(:checked){border-color:var(--blue);background:var(--tint)}
+.opt input{width:24px;height:24px;flex:none;accent-color:var(--blue);margin:0}
+progress{width:100%;height:10px;accent-color:var(--blue);display:block;margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,.btn{font-size:17px;font-weight:500;min-height:50px;padding:11px 20px;border-radius:14px;border:2px solid var(--blue);background:none;color:var(--blue);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;text-align:start;line-height:1.25}
+.main{background:var(--blue);color:var(--on)}
+.err{color:var(--hot);font-weight:700}
+.next{background:var(--tint);border-radius:22px;padding:22px}
+.task{padding:22px 0;border-top:2px solid var(--line)}.next .task{padding:0;border:0}
+.when{font-weight:700;color:var(--hot);margin-bottom:4px}.done .when{color:var(--soft)}
+.why{margin-top:8px}.lim{color:var(--soft);font-size:16px;margin-top:4px}
+.task .row{margin-top:16px}
+details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-size:17px;color:var(--blue)}
+summary::before{content:"+";font-size:24px;width:18px}details[open]>summary::before{content:"–"}
+summary::-webkit-details-marker{display:none}
+ol,ul{margin:4px 0;padding-left:1.3em}li{margin:6px 0}
+.later{margin:0;border-top:2px solid var(--line)}.later>summary{padding:14px 0;color:var(--ink)}.later small{display:block;font:700 16px "Atkinson Hyperlegible",Verdana,sans-serif;color:var(--hot)}.later .task{border:0;padding:0 0 22px 28px}.later .task>.when,.later .task>h3{display:none}
+.help{border-top:2px solid var(--line);padding-top:26px}.help details{margin:0;border-bottom:1px solid var(--line);padding-bottom:6px}
+dt{font-weight:700}dd{margin:0 0 10px}
+.tip{background:var(--tint);border-radius:18px;padding:18px 20px;margin-bottom:26px}
+footer{color:var(--soft);font-size:16px;border-top:2px solid var(--line);padding-top:18px}
+textarea{width:100%;min-height:180px;font:16px/1.4 inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffb58a"/><stop offset="1" stop-color="#ffe3b5"/></linearGradient><linearGradient id="gr" x2="0" y2="1"><stop stop-color="#5f9a52"/><stop offset="1" stop-color="#3c7646"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h800v360H0z"/><circle cx="560" cy="190" r="62" fill="#fff3cf"/><circle cx="560" cy="190" r="46" fill="#fffbe9"/>
+<path fill="#c794b4" d="M0 232C120 190 210 214 320 226S560 190 800 222V360H0z"/><path fill="#8d86bd" d="M0 256C160 232 260 262 420 248S690 232 800 250V360H0z"/>
+<path fill="#86b36a" d="M0 280C200 250 380 290 800 262V360H0z"/><path fill="url(#gr)" d="M0 312C220 284 520 318 800 292V360H0z"/>
+<g id="fl" class="fl"></g></svg>
+<div><h1>Tus impuestos, con calma</h1><p id="sub">Una pregunta cada vez. Al final tendrás tu plan, con fechas y enlaces.</p></div></header>
+<main><p id="live" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<p id="off" class="tip" hidden>Ahora no tienes internet. Puedes ver tu plan, pero para pagar hace falta conexión.</p>
+<div id="ios" class="tip" hidden><h2 style="font-size:22px">Primero, ponla en tu iPhone</h2><ol><li>En Safari, toca <b>Compartir</b>. Si no lo ves, toca antes los tres puntos.</li><li>Elige <b>Añadir a pantalla de inicio</b> (en inglés, <b>Add to Home Screen</b>) y deja activado <b>Abrir como app web</b> (<b>Open as Web App</b>).</li><li>Ábrela desde el icono nuevo y contesta allí.</li></ol><button type="button" id="iosx">Seguir aquí</button></div>
+<section id="quiz"></section><section id="plan" hidden></section></main>
+<script>{
+const $=i=>document.getElementById(i),KEY='tx-impuestos-v1',NS=['ns','No lo sé'];
+const IRS='https://www.irs.gov/es/',CTY='https://www.tax.tarrantcountytx.gov/search',TAD='https://www.tad.org/forms/homestead-exemption',
+DIRECT=IRS+'payments/pay-personal-taxes-from-your-bank-account',WEBFILE='https://security.app.cpa.state.tx.us/',VITA='https://freetaxassistance.for.irs.gov/s/sitelocator';
+const has=(a,k)=>(a.inc||[]).includes(k);
+const own=a=>a.casa==='si',sixty=a=>a.edad==='si';
+const Q=[
+{id:'casa',q:'¿Tienes una casa o un terreno a tu nombre en Texas?',h:'En Texas, quien tiene una propiedad paga un impuesto cada año al condado. Si alquilas, este no te toca.',o:[['si','Sí'],['no','No, alquilo o vivo con alguien'],NS]},
+{id:'cond',if:own,q:'¿En qué condado está?',h:'Lo pone arriba en el recibo del impuesto. Si no lo encuentras, elige “No lo sé”.',o:[['tar','Tarrant'],['otro','Otro condado'],NS]},
+{id:'paga',if:own,q:'¿Quién paga el impuesto de la casa?',h:'Si tienes hipoteca, mira tu recibo mensual: si aparece la palabra “escrow”, normalmente lo paga el banco por ti.',o:[['yo','Lo pago yo'],['banco','Lo paga el banco con la hipoteca'],['ya','Ya está pagado el recibo de 2026'],NS]},
+{id:'viv',if:own,q:'¿Vives en esa casa?',h:'Si es tu vivienda principal, puedes pedir un descuento llamado “homestead exemption”.',o:[['si','Sí, es mi vivienda principal'],['no','No'],NS]},
+{id:'home',if:a=>own(a)&&a.viv==='si',q:'¿Ya tienes el descuento “homestead exemption”?',h:'Si no te suena, elige “No lo sé” y lo miramos en el plan.',o:[['si','Sí'],['no','No'],NS]},
+{id:'edad',q:'¿Tienes 65 años o más, o una discapacidad reconocida?',h:'Puede darte más descuentos, más tiempo para pagar y ayuda gratis.',o:[['si','Sí'],['no','No'],['pn','Prefiero no decirlo']]},
+{id:'cuotas',if:a=>own(a)&&a.viv==='si'&&sixty(a)&&['yo','ns'].includes(a.paga),q:'¿Cómo te gustaría pagar el impuesto de la casa?',h:'Con el descuento por edad o discapacidad aprobado, puedes dividirlo en cuatro pagos sin recargo.',o:[['una','Todo de una vez'],['cuatro','En cuatro pagos'],NS]},
+{id:'inc',multi:1,q:'¿De dónde vino tu dinero en 2026?',h:'Puedes marcar varias.',o:[['sueldo','Un sueldo'],['ss','Social Security'],['pension','Una pensión o cuenta de retiro'],['propia','Trabajo por mi cuenta: limpieza, comida, cuidar niños, ventas…'],['renta','Alquileres o inversiones'],['nada','Nada de esto'],NS]},
+{id:'emp',if:a=>has(a,'propia')||has(a,'ns'),q:'¿Tienes una empresa registrada en Texas?',h:'Por ejemplo, una LLC o una corporation. Trabajar por tu cuenta sin registrarla no cuenta aquí.',o:[['si','Sí'],['no','No'],NS]},
+{id:'sales',if:a=>has(a,'propia')||has(a,'ns')||a.emp==='si',q:'¿Cobras “sales tax” a tus clientes?',h:'Es el impuesto que se suma al precio en una tienda. Quien lo cobra tiene un permiso del estado.',o:[['si','Sí, o tengo el permiso'],['no','No'],NS]},
+{id:'quien',q:'¿Quién hará tu declaración de impuestos este año?',h:'No hay respuesta mala. Si no lo sabes, te enseño la ayuda gratis.',o:[['otro','Una persona de confianza o un preparador'],['yo','La haré por mi cuenta'],NS]}
+];
+const qs=()=>Q.filter(q=>!q.if||q.if(S.a));
+const L=(t,u)=>({t,u});
+function tasks(a){const T=[],add=t=>T.push(t);
+ const biz=has(a,'propia'),est=biz||has(a,'renta')||has(a,'ns');
+ const tar=a.cond==='tar',cty=tar?L('Pagar en el condado de Tarrant',CTY):L('Buscar mi condado','https://comptroller.texas.gov/taxes/property-tax/county-directory/');
+ const fono='Por teléfono, para preguntar: 817-884-1100 (oficina de impuestos de Tarrant).';
+ const pagar=tar?['Abre la página del condado y busca tu cuenta con tu apellido y nombre, o con el número del recibo.','Comprueba que la dirección es la tuya y mira si dice pagado o pendiente.','Elige “e-check” (desde tu cuenta bancaria): no tiene comisión. Con tarjeta de crédito cobran un 2,15 % y con débito 2,95 $.','Guarda el número de confirmación o una foto de la pantalla.',fono]:['Mira el nombre del condado en tu recibo.','Búscalo en la lista oficial del estado y entra en su “tax office”.','Paga allí y guarda el número de confirmación.'];
+ if(est)add({id:'est0',rec:'2027-01-13',lim:'2027-01-15',t:'Pago estimado al IRS, si te toca',w:'Cuando nadie te descuenta impuestos del dinero que ganas, el IRS pide adelantarlos cuatro veces al año. Este es el último de 2026.',l:[L('Pagar al IRS desde mi banco',DIRECT)],s:['Suele tocarte si al declarar vas a deber 1.000 $ o más. Si no lo sabes, pregunta a quien te prepara los impuestos.','En la página, elige el pago estimado (“estimated tax”), formulario 1040-ES, año 2026.','Te pedirá tu Social Security y datos de una declaración anterior para confirmar que eres tú. Es normal en esa página oficial.','Anota el número de confirmación antes de cerrar: luego no se puede recuperar.','Si nunca has declarado, esa página no te servirá. Pide ayuda antes de pagar.']});
+ if(a.casa==='ns')add({id:'busca',rec:'2027-01-15',t:'Averigua si hay una propiedad a tu nombre',w:'Se mira gratis, sin crear una cuenta, y en un par de minutos.',l:[L('Buscar en el condado de Tarrant',CTY)],s:['Escribe tu apellido, un espacio y tu nombre.','Si sale una casa a tu nombre y dice pendiente, vuelve aquí y cambia tu respuesta a “Sí”.','Si la casa está en otro condado, búscala en la página de ese condado.']});
+ if(own(a)&&a.cond!=='tar')add({id:'cond',rec:'2027-01-12',t:'Confirma tu condado',w:'Cada condado cobra en su propia página. Así pagas en el sitio correcto.',l:[L('Ver la lista de condados','https://comptroller.texas.gov/taxes/property-tax/county-directory/'),L('Buscar mi casa en Tarrant',CTY)],s:['Mira el recibo del impuesto: el nombre del condado está arriba.','Si no lo tienes a mano, busca tu dirección en Tarrant.','Si aparece, cambia aquí tu respuesta a “Tarrant”.']});
+ if(own(a)&&a.paga==='banco')add({id:'banco',rec:'2027-01-20',lim:'2027-01-31',t:'Comprueba que el banco pagó el impuesto de la casa',w:'Lo paga el banco, pero conviene mirarlo una vez. Si se retrasa, el recargo sale a tu nombre.',l:[tar?L('Ver si está pagado',CTY):cty],s:['Busca tu casa en la página del condado.','Si dice pagado, ya está.','Si dice pendiente, llama a la empresa de tu hipoteca y pregunta: “¿Cuándo pagan mi property tax?”.']});
+ if(own(a)&&['yo','ns'].includes(a.paga)){const q4=a.cuotas==='cuatro',ps=pagar.slice();
+  if(a.paga==='ns')ps.unshift('Primero mira si ya está pagado. Si tienes hipoteca, pregunta al banco si lo paga con tu “escrow”.');
+  if(q4)ps.unshift('Antes de pagar, confirma con el condado que tienes aprobado el descuento por edad o discapacidad.','Con el primer pago hay que avisar por escrito de que pagarás en cuatro partes. Pregunta al condado cómo hacerlo.');
+  else if(a.cuotas==='ns')ps.unshift('Si prefieres dividirlo en cuatro, pregunta al condado antes del 31 de enero.');
+  add({id:'casa1',rec:'2027-01-29',lim:'2027-01-31',t:q4?'Impuesto de la casa: primer pago de cuatro':'Paga el impuesto de la casa',w:'Es el “property tax” de 2026. Desde el 1 de febrero empieza a tener recargo. El 31 es domingo: mejor dejarlo listo el viernes.',l:[cty],s:ps});
+  if(q4)[['casa2','2027-03-26','2027-03-31','segundo'],['casa3','2027-05-26','2027-05-31','tercer'],['casa4','2027-07-28','2027-07-31','último']].forEach(([id,rec,lim,n])=>add({id,rec,lim,t:`Impuesto de la casa: ${n} pago`,w:'Una cuarta parte del mismo recibo.',l:[cty],s:pagar}));}
+ if(own(a)&&a.viv!=='no'&&a.home!=='si')add({id:'home',rec:a.cuotas==='cuatro'?'2027-01-12':'2027-04-16',lim:'2027-04-30',t:'Pide el descuento de tu vivienda',w:'El “homestead exemption” baja el impuesto de la casa donde vives. Pedirlo es gratis.',l:[tar?L('Pedirlo en línea',TAD):L('Formulario oficial del estado','https://comptroller.texas.gov/forms/50-114.pdf')],s:['Solo sirve para la casa donde vives.','Ten a mano tu licencia de Texas o tu ID. La dirección tiene que ser la de la casa.',...(sixty(a)?['Pide también el descuento por tener 65 años o más, o por discapacidad.']:[]),...(tar?['En la solicitud en línea, sigue hasta recibir un número de confirmación.','Para preguntar en español, o saber si ya lo tienes: 817-284-4063, de lunes a viernes de 8 a 5.']:['Envíalo al “appraisal district” de tu condado, no al estado.']),'Si te llega una carta que cobra por pedirlo, no hace falta pagarla.']});
+ const pap=[];if(has(a,'sueldo'))pap.push('W-2: lo envía tu empleador.');if(has(a,'ss'))pap.push('SSA-1099: lo envía Social Security.');if(has(a,'pension'))pap.push('1099-R: lo envía tu pensión o cuenta de retiro.');if(biz)pap.push('1099-NEC o 1099-K, si te los envían, y una lista de lo que ganaste y gastaste.');if(has(a,'renta'))pap.push('1099-INT o 1099-DIV del banco, y la lista de alquileres y gastos.');
+ if(!pap.length)pap.push('Cualquier carta que diga W-2, 1099 o SSA-1099.');
+ add({id:'papeles',rec:'2027-02-26',t:'Junta tus papeles en un sobre',w:'Llegan por correo o en línea entre enero y febrero. Solo tienes que guardarlos.',l:[L('Ver la lista completa del IRS',IRS+'filing/gather-your-documents')],s:[...pap,'1095-A, si tienes seguro médico del Marketplace.','Tu Social Security o ITIN, y la declaración del año pasado si la tienes.']});
+ const solo=!has(a,'sueldo')&&!biz&&!has(a,'renta');
+ if(solo)add({id:'debo',rec:'2027-02-05',t:'Mira si tienes que declarar',w:'Con ingresos bajos quizá no haga falta. A veces conviene declarar igualmente, porque te pueden devolver dinero.',l:[L('Comprobarlo con el IRS',IRS+'individuals/check-if-you-need-to-file-a-tax-return')],s:['Si vives sin pareja, en general toca declarar desde 16.100 $ de ingresos, o desde 18.150 $ con 65 años o más. Con pareja el límite es otro.','Parte del Social Security a veces no cuenta. La página del IRS te lo aclara.','Si trabajaste por tu cuenta y ganaste más de 400 $ limpios, toca declarar.']});
+ if(a.quien!=='otro')add({id:'cita',rec:'2027-02-12',t:a.quien==='yo'?'Elige cómo declarar gratis':'Pide una cita gratis para tu declaración',w:'Voluntarios certificados por el IRS te la preparan sin cobrar. Las citas se llenan, así que pídela pronto.',l:[L('Buscar ayuda gratis cerca',VITA),...(a.quien==='yo'?[L('Hacerla en línea con Free File','https://www.irs.gov/e-file-do-your-taxes-for-free')]:[])],s:['Por teléfono: 800-906-9887. Pregunta si atienden en español.','Suelen ayudar a quien gana unos 70.244 $ o menos, tiene una discapacidad o habla poco inglés. También hay un programa para mayores de 60.',...(a.quien==='yo'?['Free File es gratis si tus ingresos ajustados son de 95.000 $ o menos.']:[]),'Lleva tu ID y el sobre con los papeles.']});
+ add({id:'decl',rec:'2027-04-08',lim:'2027-04-15',t:'Presenta tu declaración federal',w:'Es el formulario 1040, el resumen de lo que ganaste en 2026. Si sale que debes, se paga el mismo día. Si sale a tu favor, te devuelven dinero.',l:[L('Pagar al IRS desde mi banco',DIRECT),L('Todas las formas de pagar',IRS+'payments')],s:[a.quien==='otro'?'Da tus papeles en marzo a quien te la prepara y pide una copia de todo.':'Hazla con la ayuda gratis que elegiste y guarda una copia.','Si debes dinero, paga desde tu banco: es gratis y sin crear una cuenta.','Si necesitas más tiempo, pide la extensión (formulario 4868) antes del 15 de abril. Da hasta octubre para presentar, pero lo que debas se paga igualmente en abril.','Si no necesitas declarar, toca “No me toca”.']});
+ if(biz||has(a,'renta'))[['est1','2027-04-12','2027-04-15','primer'],['est2','2027-06-10','2027-06-15','segundo'],['est3','2027-09-10','2027-09-15','tercer']].forEach(([id,rec,lim,n])=>add({id,rec,lim,t:`Pago estimado de 2027: ${n} pago`,w:'El mismo adelanto al IRS, ahora por lo que ganas en 2027.',l:[L('Pagar al IRS desde mi banco',DIRECT)],s:['Pregunta cuánto poner cuando hagas tu declaración: te pueden dar las cuatro cantidades.','Elige pago estimado, formulario 1040-ES, año 2027.','Anota el número de confirmación.']}));
+ if(a.emp==='si'||a.emp==='ns')add({id:'fran',rec:'2027-05-10',lim:'2027-05-17',t:a.emp==='ns'?'Averigua si tienes una empresa registrada':'Envía el informe anual de tu empresa',w:'Texas lo llama “franchise tax”. Una empresa con ingresos de hasta 2.650.000 $ no paga, pero sí envía un informe.',l:[L('Entrar en Webfile, la página del estado',WEBFILE)],s:['El informe se llama “Public Information Report” (formulario 05-102), o 05-167 según el tipo de empresa.','Si trabajas por tu cuenta sin empresa registrada, no te toca.','Una LLC de una sola persona sí lo envía.','Si no lo tienes claro, pregunta a quien te prepara los impuestos.']});
+ if(a.sales==='si'||a.sales==='ns')add({id:'sales',rec:'2027-01-15',t:a.sales==='ns'?'Averigua si te toca el sales tax':'Mira tu fecha del sales tax',w:'La fecha depende de tu permiso: cada mes, cada tres meses o una vez al año. Suele ser el día 20.',l:[L('Entrar en Webfile, la página del estado',WEBFILE),L('Ver el calendario oficial','https://comptroller.texas.gov/taxes/file-pay/due-dates.php')],s:['Entra con tu cuenta o créala con tu número de permiso.','Apunta tu próxima fecha en el calendario.','Si vendes cosas y no tienes permiso, pregunta antes de seguir vendiendo.']});
+ return T.sort((x,y)=>x.rec<y.rec?-1:x.rec>y.rec?1:0)}
+let S={a:{},done:{},i:0,view:'quiz'};
+const clean=d=>{if(!d||typeof d!=='object')return;const a={};for(const q of Q){const v=d.a?.[q.id],ok=x=>q.o.some(o=>o[0]===x);if(q.multi?Array.isArray(v)&&v.every(ok):ok(v))a[q.id]=v}
+ S={a,done:{},i:Math.max(0,d.i|0),view:d.view==='plan'?'plan':'quiz'};for(const k in d.done||{})if(d.done[k]==='si'||d.done[k]==='no')S.done[k]=d.done[k];
+ if(S.view==='plan'&&qs().some(q=>S.a[q.id]===undefined)){S.view='quiz';S.i=qs().findIndex(q=>S.a[q.id]===undefined)}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const D=s=>new Date(s+'T12:00'),fmt=(s,o={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat('es-US',o).format(D(s));
+const today=()=>{const d=new Date;d.setHours(12,0,0,0);return d},days=s=>Math.round((D(s)-today())/864e5);
+function flowers(n,on){let h='';for(let k=0;k<n;k++){const x=n>1?250+k*300/(n-1):400,y=338+(k%3)*7;let p='';
+ for(let r=0;r<5;r++){const w=15-r*2.4,yy=-26-r*9;p+=`<ellipse cx="${-w/2}" cy="${yy}" rx="${w/2+1}" ry="6" fill="#2f3fa8"/><ellipse cx="${w/2}" cy="${yy}" rx="${w/2+1}" ry="6" fill="#5567d6"/><circle cy="${yy+1}" r="2" fill="#fff"/>`}
+ h+=`<g transform-origin="0 0" class="w"><svg x="${x-20}" y="${y-84}" width="40" height="90" viewBox="-20 -84 40 90"><g class="${k<on?'on':''}"><path d="M0 4V-66" stroke="#2c6038" stroke-width="3"/><path d="M0-4q-14-3-16-13q13 1 16 13q3-12 16-14q-2 12-16 14" fill="#2c6038"/><g class="pt" style="transform:none">${p}<ellipse cy="-71" rx="4" ry="6" fill="#f4f2ff"/></g></g></svg></g>`}
+ $('fl').innerHTML=h.replaceAll('<g transform-origin="0 0" class="w">','').replaceAll('</svg></g>','</svg>')}
+function quiz(focus){const list=qs();S.i=Math.min(S.i,list.length-1);const q=list[S.i],v=S.a[q.id],n=list.length;
+ flowers(9,Math.round(S.i/n*9));$('sub').textContent='Una pregunta cada vez. Al final tendrás tu plan, con fechas y enlaces.';
+ $('plan').hidden=true;$('quiz').hidden=false;
+ $('quiz').innerHTML=`<div><label for="pr">Pregunta ${S.i+1}</label><progress id="pr" max="${n}" value="${S.i+1}"></progress></div>
+ <form id="f"><fieldset aria-describedby="h"><legend tabindex="-1" id="lg">${q.q}</legend><p class="hint" id="h">${q.h}</p>
+ ${q.o.map(([k,t])=>`<label class="opt" for="o-${k}"><input id="o-${k}" name="${q.id}" value="${k}" type="${q.multi?'checkbox':'radio'}" ${(q.multi?(v||[]).includes(k):v===k)?'checked':''}><span>${t}</span></label>`).join('')}</fieldset>
+ <p class="err" id="er" role="alert"></p><div class="row"><button class="main" type="submit">${S.i===n-1?'Ver mi plan':'Siguiente'}</button>${S.i?'<button type="button" id="bk">Atrás</button>':''}</div></form>
+ <p class="hint" style="margin:0">Nunca te pediré tu Social Security ni datos del banco. Tus respuestas se quedan en este dispositivo.</p>`;
+ const f=$('f'),got=()=>[...f.querySelectorAll(':checked')].map(e=>e.value);
+ f.onchange=e=>{if(q.multi){const x=e.target;if(x.checked)f.querySelectorAll('input').forEach(o=>{if(o!==x&&(['nada','ns'].includes(x.value)||['nada','ns'].includes(o.value)))o.checked=false})}$('er').textContent='';const g=got();if(g.length)S.a[q.id]=q.multi?g:g[0];else delete S.a[q.id];save()};
+ f.onsubmit=e=>{e.preventDefault();if(!got().length){$('er').textContent='Elige una respuesta. “No lo sé” también vale.';return}
+  if(S.i>=qs().length-1){S.view='plan';save();plan(1)}else{S.i++;save();quiz(1)}};
+ if($('bk'))$('bk').onclick=()=>{S.i--;save();quiz(1)};
+ if(focus){$('lg').focus({preventScroll:true});$('quiz').scrollIntoView({block:'start'})}}
+const gcal=t=>{const e=D(t.rec);e.setDate(e.getDate()+1);const z=d=>''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.t)+'&dates='+z(D(t.rec))+'/'+z(e)+'&details='+encodeURIComponent((t.lim?'Límite oficial: '+fmt(t.lim)+'. ':'')+t.l[0].t+': '+t.l[0].u)};
+const when=t=>{const n=days(t.rec),m=t.lim?days(t.lim):1;if(m<0)return 'La fecha ya pasó. Hazlo en cuanto puedas';if(n<0)return t.lim?'Esta semana, sin esperar más':'Cuando puedas, ya toca';return n===0?'Hoy es buen día':n===1?'Mañana':`Para el ${fmt(t.rec)}`};
+const card=(t,open)=>{const d=S.done[t.id],late=t.lim&&days(t.lim)<0;return `<article class="task ${d?'done':''}"><p class="when">${d?(d==='si'?'Hecho':'No te toca'):when(t)}</p><h3>${t.t}</h3>${d?'':`<p class="why">${t.w}</p>${t.lim?`<p class="lim">Límite oficial: ${fmt(t.lim)}${late?'. Todavía se puede hacer; si hay recargo, crece con el tiempo.':''}</p>`:''}
+ <div class="row">${t.l.map((l,i)=>`<a class="btn ${i||!open?'':'main'}" href="${l.u}" target="_blank" rel="noopener">${l.t}</a>`).join('')}</div>
+ <details ${open?'open':''}><summary>Cómo se hace, paso a paso</summary><ol>${t.s.map(x=>`<li>${x}</li>`).join('')}</ol></details>`}
+ <div class="row">${d?`<button type="button" data-u="${t.id}" aria-label="Deshacer: ${t.t}">Deshacer</button>`:`<button type="button" data-d="${t.id}" aria-label="Ya lo hice: ${t.t}">Ya lo hice</button><button type="button" data-n="${t.id}" aria-label="No me toca: ${t.t}">No me toca</button>${days(t.rec)>=0?`<a href="${gcal(t)}" target="_blank" rel="noopener">Ponerlo en Google Calendar</a>`:''}`}</div></article>`};
+function plan(focus){const T=tasks(S.a),pend=T.filter(t=>!S.done[t.id]),fin=T.filter(t=>S.done[t.id]);
+ $('quiz').hidden=true;$('plan').hidden=false;flowers(T.length,fin.length);
+ $('sub').textContent=fin.length?`${fin.length} de ${T.length} listas. Tu prado va floreciendo.`:'Con cada cosa que termines, florece un bluebonnet.';
+ $('plan').innerHTML=`${days('2027-12-01')<=0?'<p class="err">Estas fechas son de 2027. Pide que actualicen la app antes de usarla para el año siguiente.</p>':''}
+ ${pend.length?`<div><h2 tabindex="-1" id="ph">Lo siguiente, y nada más</h2><p class="hint" style="margin-bottom:0">Haz solo esto. Lo demás puede esperar a su fecha.</p></div><div class="next">${card(pend[0],1)}</div>`:'<div><h2 tabindex="-1" id="ph">Todo listo. Descansa.</h2><p class="hint" style="margin-bottom:0">No te queda nada pendiente en este plan.</p></div>'}
+ ${pend.length>1?`<div><h2>Más adelante</h2><div style="margin-top:16px">${pend.slice(1).map(t=>`<details class="later"><summary><span><small>${when(t)}</small>${t.t}</span></summary>${card(t)}</details>`).join('')}</div></div>`:''}
+ ${fin.length?`<details><summary>Ya resuelto (${fin.length})</summary>${fin.map(t=>card(t)).join('')}</details>`:''}
+ <div class="help"><h2 style="margin-bottom:12px">Si algo te preocupa</h2>
+ <details><summary>No puedo pagar todo ahora</summary><p>Tiene arreglo, y es mejor pedirlo pronto.</p><ul><li><b>IRS:</b> <a href="${IRS}payments/online-payment-agreement-application" target="_blank" rel="noopener">pide un plan de pagos en línea</a>. Hasta 180 días no cobra por abrirlo; los intereses y multas sí siguen.</li><li><b>Impuesto de la casa:</b> llama a tu condado antes del 1 de febrero. En Tarrant, 817-884-1100.</li><li><b>Con 65 años o más, o discapacidad:</b> se puede aplazar el impuesto de tu vivienda. Crece un 5 % al año y queda pendiente sobre la casa, así que háblalo antes con tu familia.</li></ul></details>
+ <details><summary>Me llamaron o me escribieron del IRS</summary><ul><li>El IRS suele escribir primero por correo postal.</li><li>Si te meten prisa, te amenazan o piden tarjetas de regalo, cuelga.</li><li>Nunca abras el enlace de un mensaje para pagar. Usa los botones de esta app.</li><li><a href="${IRS}help/how-to-know-if-its-really-the-irs" target="_blank" rel="noopener">Cómo saber si es el IRS de verdad</a></li></ul></details>
+ <details><summary>Palabras en inglés que verás</summary><dl><dt>Property tax</dt><dd>Impuesto de la casa o terreno.</dd><dt>Escrow</dt><dd>Dinero que el banco aparta de tu hipoteca para pagar impuestos y seguro.</dd><dt>Homestead exemption</dt><dd>Descuento por vivir en tu propia casa.</dd><dt>Tax return</dt><dd>Declaración de impuestos.</dd><dt>Refund</dt><dd>Dinero que te devuelven.</dd><dt>Balance due</dt><dd>Lo que falta por pagar.</dd></dl></details>
+ <details><summary>De dónde salen estos datos</summary><p>Consultados el 1 de enero de 2027. Las fechas y cifras son hechos de estas páginas. La fecha “para el…” es una recomendación de la app para ir con margen.</p><ul><li><a href="https://www.irs.gov/pub/irs-pdf/p509.pdf" target="_blank" rel="noopener">IRS: calendario de impuestos de 2027</a></li><li><a href="https://www.tarrantcountytx.gov/en/tax/property-tax/Property-tax-payment-information.html" target="_blank" rel="noopener">Condado de Tarrant: formas de pago</a></li><li><a href="https://www.tarrantcountytx.gov/en/tax/property-tax/when-to-pay-property-tax.html" target="_blank" rel="noopener">Condado de Tarrant: cuándo pagar</a></li><li><a href="https://comptroller.texas.gov/taxes/property-tax/pay/options.php" target="_blank" rel="noopener">Estado de Texas: cuotas y aplazamientos</a></li><li><a href="https://comptroller.texas.gov/taxes/property-tax/exemptions/" target="_blank" rel="noopener">Estado de Texas: descuentos</a></li><li><a href="https://comptroller.texas.gov/taxes/franchise/" target="_blank" rel="noopener">Estado de Texas: franchise tax</a></li></ul></details></div>
+ <div class="row"><button type="button" id="cp">Copiar mi plan para enviarlo</button><button type="button" id="ed">Cambiar mis respuestas</button></div><div id="box"></div>
+ <footer>Esta app te orienta; no sustituye a un preparador de impuestos. No paga nada por ti: siempre pagas en la página oficial. El plan se guarda solo en este dispositivo y puede borrarse si limpias el navegador.</footer>`;
+ if(focus){$('ph').focus({preventScroll:true});$('plan').scrollIntoView({block:'start'})}}
+$('plan').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const {d,n,u}=b.dataset;
+ if(d||n||u){if(u)delete S.done[u];else S.done[d||n]=d?'si':'no';save();plan();$('live').textContent=d?'Hecho. Ha florecido un bluebonnet.':n?'Quitado de tu lista.':'Ha vuelto a tu lista.';$('ph').focus({preventScroll:true});scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ if(b.id==='ed'){S.view='quiz';S.i=0;save();quiz(1)}
+ if(b.id==='cp'){const x='Mi plan de impuestos\n\n'+tasks(S.a).map(t=>`${S.done[t.id]?(S.done[t.id]==='si'?'Hecho':'No me toca'):'Pendiente, para el '+fmt(t.rec)}: ${t.t}${S.done[t.id]?'':'\n'+t.l[0].u}`).join('\n\n');
+  try{await navigator.clipboard.writeText(x);b.textContent='Copiado. Ya puedes pegarlo'}catch{$('box').innerHTML='<label for="ta">Mantén pulsado el texto para copiarlo</label><textarea id="ta" readonly></textarea>';$('ta').value=x;$('ta').focus()}}});
+const start=d=>{if(d&&d.a)clean(d);else try{clean(JSON.parse(localStorage.getItem(KEY)))}catch{}S.view==='plan'?plan():quiz()};
+start();
+const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+if(/iPhone|iPad/.test(navigator.userAgent)&&!app&&!Object.keys(S.a).length)$('ios').hidden=false;
+$('iosx').onclick=()=>{$('ios').hidden=true;$('lg').focus()};
+const net=()=>{$('off').hidden=navigator.onLine};net();addEventListener('online',net);addEventListener('offline',net);
+let day=today().toDateString();document.addEventListener('visibilitychange',()=>{const n=today().toDateString();if(!document.hidden&&n!==day){day=n;if(S.view==='plan')plan()}});
+if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+}</script></body></html>
